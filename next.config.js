@@ -110,9 +110,6 @@ const nextConfig = {
   compress: true,
   productionBrowserSourceMaps: false,
 
-  // Turbopack compatibility
-  turbopack: {},
-
   // 🚀 AGGRESSZÍV TRANSPILING OPTIMALIZÁCIÓ
   transpilePackages: ['react-map-gl', 'mapbox-gl', 'framer-motion', '@mapbox/polyline'],
 
@@ -134,24 +131,26 @@ const nextConfig = {
   },
 
   experimental: {
-    // 🔥 BUNDLE OPTIMALIZÁCIÓ – tree-shaking a nagy csomagokhoz
+    // 🔥 BUNDLE OPTIMALIZÁCIÓ
     optimizePackageImports: [
       'lucide-react',
       'date-fns',
       'framer-motion',
       '@radix-ui/react-slot',
       'recharts',
-      '@supabase/supabase-js',
-      '@supabase/ssr',
-      'sonner',
-      'clsx',
-      'tailwind-merge',
     ],
+    
+    // Dinamikus bundle splitting
+    dynamicIO: true,
     
     serverActions: {
       bodySizeLimit: '10mb',
       allowedOrigins: ['*'],
     },
+
+    // TypeScript teljesítményi fejlesztések
+    parallelServerBuildTraces: true,
+    parallelServerCompiles: true,
   },
 
   // 🎯 WEBPACK OPTIMALIZÁCIÓ

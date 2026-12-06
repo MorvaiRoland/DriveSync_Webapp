@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { addPart, deletePart } from '../actions'
 import { Package, ArrowLeft, Plus, ExternalLink, Trash2, ShoppingCart, Info } from 'lucide-react'
-import { getSubscriptionStatus, PLAN_LIMITS } from '@/utils/subscription'
+import { getSubscriptionStatus } from '@/utils/subscription'
 import { AuroraBackground, DashboardNav, BottomNav } from '@/components/SharedNavigation'
 import { signOut } from '@/app/login/action'
 
@@ -64,9 +64,6 @@ export default async function PartsPage(props: Props) {
   // Fetch subscription details for navbar
   const subscriptionResult = await getSubscriptionStatus(supabase, user.id)
   const { plan, isTrial } = subscriptionResult
-  const limits = PLAN_LIMITS[plan]
-  const isPro = limits.aiMechanic
-
   const displayName = user.user_metadata?.full_name || user.user_metadata?.display_name || user.email?.split('@')[0]
 
   return (
@@ -74,8 +71,8 @@ export default async function PartsPage(props: Props) {
       <AuroraBackground />
 
       {/* Navigation Pill */}
-      <DashboardNav userName={displayName} plan={plan} isTrial={isTrial} isPro={isPro} signOutAction={signOut} />
-      <BottomNav isPro={isPro} />
+      <DashboardNav userName={displayName} plan={plan} isTrial={isTrial} signOutAction={signOut} />
+      <BottomNav />
 
       {/* Main Page Area */}
       <main

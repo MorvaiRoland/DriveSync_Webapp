@@ -8,7 +8,7 @@ import {
   Disc, Snowflake, Sun, Wallet, Banknote,
   Sparkles, Lightbulb, Plus, Trash2, Gauge, History,
   CarFront, Zap, TrendingUp, TrendingDown,
-  Droplet, MapPin, Search, Eye, ChevronRight, FileText, Calendar,
+  Droplet, Eye, ChevronRight, FileText, Calendar,
   Activity, Info, Warehouse, Pencil, AlertCircle
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -18,7 +18,6 @@ import ExportMenu from '@/components/ExportMenu'
 import PublicToggle from '@/components/PublicToggle'
 import VignetteManager from '@/components/VignetteManager'
 import SmartParkingWidget from '@/components/SmartParkingWidget'
-import SalesWidget from '@/components/SalesWidget'
 import dynamic from 'next/dynamic'
 import CarHealthWidget from '@/components/CarHealthWidget'
 
@@ -144,7 +143,7 @@ export default function CarDetailsClient({
   if (smartTips.length === 0) smartTips.push('Minden rendszer rendben. Biztonságos utat!')
 
   const healthProps = { car, oilLife, kmSinceService, serviceIntervalKm, kmRemaining, motStatus, insuranceStatus }
-  const techProps = { car, avgConsumption, isElectric, canVinSearch: limits.vinSearch, hasEditAccess }
+  const techProps = { car, avgConsumption }
   const costProps = { total: totalCost, fuel: fuelCost, service: serviceCost, isElectric }
 
   // Filtered log
@@ -277,7 +276,7 @@ export default function CarDetailsClient({
 
       {/* ── ACTION GRID (DESKTOP) ── */}
       {hasEditAccess && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
           <Link href={`/cars/${carIdString}/events/new?type=fuel`} className="flex items-center justify-center gap-2 h-11 text-xs font-bold uppercase tracking-widest rounded-xl transition-all border border-transparent shadow-sm bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:scale-105 active:scale-95">
             {isElectric ? <Zap className="w-4 h-4" /> : <Fuel className="w-4 h-4" />}
             <span>{isElectric ? 'Töltés' : 'Tankolás'}</span>
@@ -305,17 +304,6 @@ export default function CarDetailsClient({
             <Package className="w-4 h-4" />
             <span>Alkatrészek</span>
           </Link>
-          {limits.serviceMap ? (
-            <Link href="/services" className="flex items-center justify-center gap-2 h-11 text-xs font-bold uppercase tracking-widest rounded-xl transition-all border bg-white dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:text-orange-500 dark:hover:text-orange-400 hover:scale-105 active:scale-95">
-              <MapPin className="w-4 h-4" />
-              <span>Térkép</span>
-            </Link>
-          ) : (
-            <Link href="/pricing" className="flex items-center justify-center gap-2 h-11 text-xs font-bold uppercase tracking-widest rounded-xl transition-all border bg-slate-100/50 dark:bg-white/[0.01] border-slate-200/50 dark:border-white/5 text-slate-400 cursor-not-allowed">
-              <Lock className="w-3.5 h-3.5" />
-              <span>Térkép</span>
-            </Link>
-          )}
         </div>
       )}
 
@@ -434,7 +422,6 @@ export default function CarDetailsClient({
                     <RemindersList reminders={reminders} carId={carIdString} />
                   )}
 
-                  <SalesWidget car={car} />
                 </motion.div>
               )}
 
@@ -689,7 +676,7 @@ function RemindersList({ reminders, carId }: any) {
   )
 }
 
-function TechnicalSpecs({ car, avgConsumption, canVinSearch, hasEditAccess }: any) {
+function TechnicalSpecs({ car, avgConsumption }: any) {
   const formatDate = (dateString: string | null) => {
     if (!dateString) return '-'
     return new Date(dateString).toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric' })
@@ -701,15 +688,6 @@ function TechnicalSpecs({ car, avgConsumption, canVinSearch, hasEditAccess }: an
         <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-widest flex items-center gap-2">
           <Gauge className="w-4 h-4 text-slate-400" /> Specifikációk
         </h3>
-        {canVinSearch && car.vin && hasEditAccess ? (
-          <a href={`https://vincheck.com/${car.vin}`} target="_blank" rel="noopener noreferrer" className="text-[9px] font-bold uppercase tracking-widest bg-orange-500/10 text-orange-400 px-2.5 py-1 rounded border border-orange-500/20 hover:bg-orange-500/20 transition-colors flex items-center gap-1 shadow-sm">
-            <Search className="w-3 h-3" /> Vizsgálat
-          </a>
-        ) : hasEditAccess ? (
-          <Link href="/pricing" className="text-[9px] font-bold uppercase tracking-widest bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-400 px-2.5 py-1 rounded flex items-center gap-1">
-            <Lock className="w-3 h-3" /> Vizsgálat
-          </Link>
-        ) : null}
       </div>
 
       <div className="grid grid-cols-2 gap-x-4 gap-y-3.5">

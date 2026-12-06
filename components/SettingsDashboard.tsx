@@ -479,7 +479,7 @@ export default function SettingsDashboard({
                     </div>
                     <div>
                       <h3 className="text-sm font-bold text-slate-900 dark:text-white">Váltás Pro-ra</h3>
-                      <p className="text-xs text-slate-400 dark:text-slate-500">Több autó, AI Szerelő, VIN kereső</p>
+                      <p className="text-xs text-slate-400 dark:text-slate-500">Több autó és AI Szerelő</p>
                     </div>
                   </div>
                   <Link
@@ -501,7 +501,6 @@ export default function SettingsDashboard({
                 {[
                   { feature: 'Garázs', value: dbPlan === 'pro' || dbPlan === 'lifetime' ? 'Korlátlan' : '1 autó', ok: true },
                   { feature: 'AI Szerelő', value: dbPlan === 'pro' || dbPlan === 'lifetime' ? 'Aktív' : 'Nem elérhető', ok: !!dbPlan },
-                  { feature: 'VIN Lekérdezés', value: dbPlan === 'pro' || dbPlan === 'lifetime' ? 'Aktív' : 'Nem elérhető', ok: !!dbPlan },
                   { feature: 'Úttervező', value: dbPlan === 'lifetime' ? 'Aktív' : 'Nem elérhető', ok: dbPlan === 'lifetime' },
                 ].map((row) => (
                   <div key={row.feature} className="px-5 py-3 flex items-center justify-between">

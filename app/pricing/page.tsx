@@ -14,15 +14,12 @@ export default async function PricingPage() {
 
   let plan: keyof typeof PLAN_LIMITS = 'free'
   let isTrial = false
-  let isPro = false
   let displayName = ''
 
   if (user) {
     const subscriptionResult = await getSubscriptionStatus(supabase, user.id)
     plan = subscriptionResult.plan as keyof typeof PLAN_LIMITS
     isTrial = subscriptionResult.isTrial
-    const limits = PLAN_LIMITS[plan]
-    isPro = limits ? limits.aiMechanic : false
     displayName = user.user_metadata?.full_name || user.user_metadata?.display_name || user.email?.split('@')[0]
   }
 
@@ -33,7 +30,6 @@ export default async function PricingPage() {
       currentPlan={plan}
       userName={displayName}
       isTrial={isTrial}
-      isPro={isPro}
       signOutAction={signOut}
     />
   )

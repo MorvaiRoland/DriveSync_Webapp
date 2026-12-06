@@ -3,9 +3,18 @@ import "./globals.css";
 import RegisterSW from "./RegisterSW";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "sonner";
+import dynamic from "next/dynamic";
+import HeaderNav from '@/components/HeaderNav';
 import { Suspense } from 'react';
-import ClientBoot from "@/components/ClientBoot";
 
+// 🚀 LAZY LOADED COMPONENTS - Csak betöltésükkor:
+const CookieBanner = dynamic(() => import('@/components/CookieBanner'), { ssr: false });
+const InstallPrompt = dynamic(() => import('@/components/InstallPrompt'), { ssr: false });
+const PermissionChecker = dynamic(() => import('@/components/PermissionChecker'), { ssr: false });
+const OfflineIndicator = dynamic(() => import('@/components/OfflineIndicator'), { ssr: false });
+
+// Skeleton Loading
+const ComponentSkeleton = () => <div className="h-8 w-32 bg-slate-200 dark:bg-slate-800 rounded animate-pulse" />;
 
 export const viewport: Viewport = {
   themeColor: [
@@ -26,7 +35,7 @@ export const metadata: Metadata = {
     template: "%s | DynamicSense Technologies"
   },
   description: "A DynamicSense Magyarország legmodernebb autós alkalmazása. Kezeld a szerviztörténetet, tankolásokat és költségeket egy helyen.",
-  keywords: ["DynamicSense", "autó nyilvántartás", "szervizkönyv", "tankolás napló", "autó eladás", "garázs menedzsment", "járműelőélet"],
+  keywords: ["DynamicSense", "autó nyilvántartás", "szervizkönyv", "tankolás napló", "garázs menedzsment", "járműelőélet"],
   authors: [{ name: "DynamicSense Technologies" }],
   formatDetection: {
     telephone: false,
@@ -94,9 +103,13 @@ export default function RootLayout({
           
           {/* 🚀 LAZY LOADED - SUSPENSE FALLBACK */}
           <Suspense fallback={null}>
-            <ClientBoot />
+            <CookieBanner />
+            <InstallPrompt />
+            <PermissionChecker />
+            <OfflineIndicator />
           </Suspense>
-          <RegisterSW />
+            <RegisterSW />
+          </div>
         </ThemeProvider>
       </body>
     </html>

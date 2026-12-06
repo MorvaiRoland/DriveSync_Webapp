@@ -2,7 +2,7 @@ import { createClient } from '@/supabase/server'
 import { signOut } from '@/app/login/action'
 import { redirect } from 'next/navigation'
 import CostAnalyticsDashboard from '@/components/CostAnalyticsDashboard'
-import { getSubscriptionStatus, PLAN_LIMITS } from '@/utils/subscription'
+import { getSubscriptionStatus } from '@/utils/subscription'
 import { AuroraBackground, DashboardNav, BottomNav } from '@/components/SharedNavigation'
 import { Wallet, TrendingUp, Car, AlertCircle, ArrowUpRight, CalendarRange, ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
@@ -51,9 +51,6 @@ export default async function CostAnalyticsPage() {
   if (cars.length === 0) return redirect('/')
 
   const { plan, isTrial } = subscriptionResult
-  const limits = PLAN_LIMITS[plan]
-  const isPro = limits.aiMechanic
-
   // Server stats calculation
   const currentYear = new Date().getFullYear()
   const currentMonth = new Date().getMonth()
@@ -84,8 +81,8 @@ export default async function CostAnalyticsPage() {
       <AuroraBackground />
 
       {/* Navigation */}
-      <DashboardNav userName={displayName} plan={plan} isTrial={isTrial} isPro={isPro} signOutAction={signOut} />
-      <BottomNav isPro={isPro} />
+      <DashboardNav userName={displayName} plan={plan} isTrial={isTrial} signOutAction={signOut} />
+      <BottomNav />
 
       {/* Main Container */}
       <main

@@ -169,29 +169,6 @@ async function deleteReleaseNote(formData: FormData) {
     revalidatePath(`/admin?key=${adminKey}`)
 }
 
-// 5. Battles
-async function createBattle(formData: FormData) {
-    'use server'
-    const title = formData.get('title') as string
-    const description = formData.get('description') as string
-    const endDate = formData.get('endDate') as string
-    const adminKey = formData.get('adminKey') as string
-    if (adminKey !== process.env.ADMIN_ACCESS_KEY) return;
-    const supabase = getAdminClient()
-    await supabase.from('battles').insert({ title, description, end_date: endDate, status: 'active' })
-    revalidatePath(`/admin?key=${adminKey}`)
-}
-
-async function deleteBattle(formData: FormData) {
-    'use server'
-    const id = formData.get('id') as string
-    const adminKey = formData.get('adminKey') as string
-    if (adminKey !== process.env.ADMIN_ACCESS_KEY) return;
-    const supabase = getAdminClient()
-    await supabase.from('battles').delete().eq('id', id)
-    revalidatePath(`/admin?key=${adminKey}`)
-}
-
 // 6. Keresés
 async function searchUsers(formData: FormData) {
     'use server'
@@ -225,14 +202,13 @@ export default async function AdminDashboard({
     const earlyAccessConfig = await getEarlyAccessConfig();
 
     // --- ADATLEKÉRÉS ---
-    const [carsRes, eventsRes, subsRes, usersRes, promosRes, releaseRes, battlesRes] = await Promise.all([
+    const [carsRes, eventsRes, subsRes, usersRes, promosRes, releaseRes] = await Promise.all([
         supabaseAdmin.from('cars').select('id'),
         supabaseAdmin.from('events').select('id, type, cost, car_id'),
         supabaseAdmin.from('subscriptions').select('user_id, status, plan_type'),
         supabaseAdmin.auth.admin.listUsers(),
         supabaseAdmin.from('promotions').select('*').order('created_at', { ascending: false }),
-        supabaseAdmin.from('release_notes').select('*').order('release_date', { ascending: false }),
-        supabaseAdmin.from('battles').select('*').order('created_at', { ascending: false })
+        supabaseAdmin.from('release_notes').select('*').order('release_date', { ascending: false })
     ]);
 
     const cars = carsRes.data || [];
@@ -241,7 +217,6 @@ export default async function AdminDashboard({
     const allUsers = usersRes.data.users || [];
     const promotions = promosRes.data || [];
     const releaseNotes = releaseRes.data || [];
-    const battles = battlesRes.data || [];
 
     // --- STATISZTIKÁK SZÁMOLÁSA ---
     let userList = allUsers.map(u => {
@@ -447,79 +422,6 @@ export default async function AdminDashboard({
                                         <input type="hidden" name="id" value={note.id} />
                                         <input type="hidden" name="adminKey" value={secretKey} />
                                         <button type="submit" className="text-slate-500 hover:text-red-400 p-2">
-                                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-      </div>
-
-      {/* SZEKCIÓ 3: SHOWROOM VERSENYEK */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
-        
-        {/* BAL: ÚJ VERSENY */}
-        <div className="lg:col-span-1 bg-gradient-to-br from-slate-900 to-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-orange-500/10 rounded-full blur-3xl -mr-10 -mt-10"></div>
-            <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2 relative z-10">
-                <span className="bg-orange-500/20 text-orange-400 p-1.5 rounded-lg">🔥</span>
-                Új Showroom Csata
-            </h3>
-            <form action={createBattle} className="space-y-4 relative z-10">
-                <input type="hidden" name="adminKey" value={secretKey} />
-                <input type="text" name="title" required placeholder="Verseny Neve (pl. Téli Felnik)" className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white focus:border-orange-500 outline-none" />
-                <textarea name="description" rows={3} placeholder="Verseny leírása..." className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white focus:border-orange-500 outline-none" />
-                
-                <div className="flex flex-col gap-1">
-                    <label className="text-xs text-slate-400 uppercase font-bold">Lezárás Dátuma</label>
-                    <input type="date" name="endDate" required className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white focus:border-orange-500 outline-none" />
-                </div>
-                
-                <button type="submit" className="w-full bg-orange-600 hover:bg-orange-500 text-white font-bold py-3 rounded-xl transition-all">Verseny Indítása 🏁</button>
-            </form>
-        </div>
-
-        {/* JOBB: VERSENY LISTA */}
-        <div className="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
-            <div className="p-6 border-b border-slate-800 bg-slate-800/30 flex justify-between items-center">
-                <h3 className="font-bold text-white">Aktív & Lezárt Versenyek</h3>
-                <span className="text-xs bg-slate-800 px-2 py-1 rounded text-slate-400">{battles.length} db</span>
-            </div>
-            <div className="overflow-y-auto max-h-[400px] flex-1">
-                <table className="w-full text-left text-sm">
-                    <thead className="bg-slate-950 text-slate-400 text-xs uppercase sticky top-0">
-                        <tr>
-                            <th className="px-5 py-3">Verseny</th>
-                            <th className="px-5 py-3">Státusz</th>
-                            <th className="px-5 py-3">Vége</th>
-                            <th className="px-5 py-3 text-right">Törlés</th>
-                        </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-800">
-                        {battles.map((battle: any) => (
-                            <tr key={battle.id} className="hover:bg-slate-800/40">
-                                <td className="px-5 py-4">
-                                    <div className="font-bold text-white">{battle.title}</div>
-                                    <div className="text-slate-400 text-xs mt-1 line-clamp-1">{battle.description}</div>
-                                </td>
-                                <td className="px-5 py-4">
-                                    {battle.status === 'active' 
-                                        ? <span className="bg-emerald-500/10 text-emerald-400 px-2 py-1 rounded text-xs font-bold border border-emerald-500/20">AKTÍV</span> 
-                                        : <span className="bg-slate-700/50 text-slate-400 px-2 py-1 rounded text-xs border border-slate-700">LEZÁRT</span>
-                                    }
-                                </td>
-                                <td className="px-5 py-4 text-slate-400 text-xs">
-                                    {new Date(battle.end_date).toLocaleDateString('hu-HU')}
-                                </td>
-                                <td className="px-5 py-4 text-right">
-                                    <form action={deleteBattle}>
-                                        <input type="hidden" name="id" value={battle.id} />
-                                        <input type="hidden" name="adminKey" value={secretKey} />
-                                        <button type="submit" className="text-slate-500 hover:text-red-400 p-2" title="Törlés">
                                             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                                         </button>
                                     </form>

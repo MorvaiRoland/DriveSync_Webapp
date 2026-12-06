@@ -58,8 +58,8 @@ export default async function NewEventPage(props: Props) {
       <AuroraBackground />
 
       {/* Navigation Pill */}
-      <DashboardNav userName={displayName} plan={plan} isTrial={isTrial} isPro={isPro} signOutAction={signOut} />
-      <BottomNav isPro={isPro} />
+      <DashboardNav userName={displayName} plan={plan} isTrial={isTrial} signOutAction={signOut} />
+      <BottomNav />
 
       {/* Main Page Area */}
       <main

@@ -11,10 +11,7 @@ type Car = {
   make: string; model: string; plate: string; year: number; mileage: number
   image_url: string | null; mot_expiry: string | null; insurance_expiry: string | null
   service_interval_km: number; last_service_mileage: number; fuel_type: string
-  color: string | null; vin: string | null; share_token?: string | null
-  is_for_sale?: boolean | null
-  is_listed_on_marketplace?: boolean | null
-  hide_prices?: boolean | null; hide_sensitive?: boolean | null
+  color: string | null; vin: string | null
   transmission?: string | null; engine_size?: number | null; power_hp?: number | null
   is_public_history?: boolean
   user_id: string
@@ -55,7 +52,7 @@ export default async function CarDetailsPage(props: Props) {
   const hasEditAccess = isOwner || isShared
 
   if (!hasEditAccess) {
-    const isPublic = car.is_public_history || (car.is_for_sale && car.is_listed_on_marketplace)
+    const isPublic = car.is_public_history
     if (!isPublic) return notFound()
   }
 
@@ -88,8 +85,8 @@ export default async function CarDetailsPage(props: Props) {
       <AuroraBackground />
 
       {/* Navigation Pill */}
-      <DashboardNav userName={displayName} plan={plan} isTrial={isTrial} isPro={isPro} signOutAction={signOut} />
-      <BottomNav isPro={isPro} />
+      <DashboardNav userName={displayName} plan={plan} isTrial={isTrial} signOutAction={signOut} />
+      <BottomNav />
 
       {/* Main Page Area */}
       <main

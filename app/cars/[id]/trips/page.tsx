@@ -4,7 +4,7 @@ import { notFound, redirect } from 'next/navigation'
 import { deleteTrip } from '../actions'
 import TripForm from '@/components/TripForm'
 import { Map, Briefcase, Home, ArrowLeft, Trash2, Route, Percent } from 'lucide-react'
-import { getSubscriptionStatus, PLAN_LIMITS } from '@/utils/subscription'
+import { getSubscriptionStatus } from '@/utils/subscription'
 import { AuroraBackground, DashboardNav, BottomNav } from '@/components/SharedNavigation'
 import { signOut } from '@/app/login/action'
 
@@ -73,9 +73,6 @@ export default async function TripLoggerPage(props: Props) {
   // Fetch subscription details for navbar
   const subscriptionResult = await getSubscriptionStatus(supabase, user.id)
   const { plan, isTrial } = subscriptionResult
-  const limits = PLAN_LIMITS[plan]
-  const isPro = limits.aiMechanic
-
   const displayName = user.user_metadata?.full_name || user.user_metadata?.display_name || user.email?.split('@')[0]
   const today = new Date().toISOString().split('T')[0]
 
@@ -84,8 +81,8 @@ export default async function TripLoggerPage(props: Props) {
       <AuroraBackground />
 
       {/* Navigation Pill */}
-      <DashboardNav userName={displayName} plan={plan} isTrial={isTrial} isPro={isPro} signOutAction={signOut} />
-      <BottomNav isPro={isPro} />
+      <DashboardNav userName={displayName} plan={plan} isTrial={isTrial} signOutAction={signOut} />
+      <BottomNav />
 
       {/* Main Page Area */}
       <main

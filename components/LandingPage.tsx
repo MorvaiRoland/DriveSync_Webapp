@@ -6,7 +6,7 @@ import Image from 'next/image';
 import { useTheme } from 'next-themes';
 import { motion, Variants, AnimatePresence, useScroll, useSpring } from 'framer-motion';
 import {
-  ArrowRight, Search, ShieldCheck, BarChart3, Cpu,
+  ArrowRight, ShieldCheck, BarChart3, Cpu,
   Menu, X, Sun, Moon, Zap, Star, Globe, CheckCircle2, ChevronRight, Activity, CarFront
 } from 'lucide-react';
 
@@ -16,7 +16,7 @@ import {
 const translations = {
   hu: {
     nav: { features: "Funkciók", testimonials: "Vélemények", pricing: "Árazás", login: "Bejelentkezés", startFree: "Kezdés ingyen" },
-    hero: { badge: "INTELLIGENS DIGITÁLIS GARÁZS", title1: "A jövő garázsa", title2: "a te kezedben", desc: "Minden adat, szervizmúlt és AI szerelő asszisztens egyetlen lélegzetelállító platformon. Kereskedőknek és magánszemélyeknek.", ctaPrimary: "Kezdj el most ingyen", ctaSecondary: "Alvázszám kereső", users: "Boldog felhasználó csatlakozott" },
+    hero: { badge: "INTELLIGENS DIGITÁLIS GARÁZS", title1: "A jövő garázsa", title2: "a te kezedben", desc: "Minden adat, szervizmúlt és AI szerelő asszisztens egyetlen lélegzetelállító platformon. Kereskedőknek és magánszemélyeknek.", ctaPrimary: "Kezdj el most ingyen", users: "Boldog felhasználó csatlakozott" },
     features: { title: "Minden, amire az autódnak szüksége van.", f1_title: "AI Szerelő Asszisztens", f1_desc: "Készíts egy fotót a műszerfal hibakódjáról, és a mesterséges intelligencia azonnal elemzi a problémát, valamint megoldási javaslatokat ad valós időben.", f2_title: "Hiteles Szervizkönyv", f2_desc: "Rögzíts minden beavatkozást, csatolj számlákat és fotókat. Egy megbízható, felhő alapú digitális szervizkönyv, ami növeli az autód értékét eladáskor.", f3_title: "Precíziós Költségkövetés", f3_desc: "Tankolások, biztosítások, súlyadók egy helyen. Lásd másodpercre pontosan, mennyibe kerül a flottád vagy autód fenntartása havonta, vizuális grafikonokkal." },
     testimonials: { title: "Mit mondanak a felhasználóink?" },
     footer: { desc: "A legfejlettebb digitális garázs platform autótulajdonosok és flottakezelők számára.", links: "Linkek", legal: "Jogi", privacy: "Adatvédelem", terms: "ÁSZF", rights: "Minden jog fenntartva." },
@@ -33,7 +33,7 @@ const translations = {
   },
   en: {
     nav: { features: "Features", testimonials: "Reviews", pricing: "Pricing", login: "Log in", startFree: "Start for free" },
-    hero: { badge: "INTELLIGENT DIGITAL GARAGE", title1: "The future garage", title2: "in your hands", desc: "All data, service history, and an AI mechanic assistant on a single breathtaking platform. For dealers and individuals.", ctaPrimary: "Start for free now", ctaSecondary: "VIN Search", users: "Happy users joined" },
+    hero: { badge: "INTELLIGENT DIGITAL GARAGE", title1: "The future garage", title2: "in your hands", desc: "All data, service history, and an AI mechanic assistant on a single breathtaking platform. For dealers and individuals.", ctaPrimary: "Start for free now", users: "Happy users joined" },
     features: { title: "Everything your car needs.", f1_title: "AI Mechanic Assistant", f1_desc: "Take a photo of the dashboard error code, and our AI instantly analyzes the problem and provides real-time solution suggestions.", f2_title: "Verified Service History", f2_desc: "Log every maintenance, attach invoices and photos. A reliable cloud-based digital service book that increases your car's resale value.", f3_title: "Precision Cost Tracking", f3_desc: "Refueling, insurance, taxes in one place. See exactly how much it costs to maintain your fleet or car monthly with visual charts." },
     testimonials: { title: "What our users say." },
     footer: { desc: "The most advanced digital garage platform for car owners and fleet managers.", links: "Links", legal: "Legal", privacy: "Privacy Policy", terms: "Terms of Service", rights: "All rights reserved." },
@@ -256,10 +256,6 @@ export default function LandingPage({ promo, updates }: { promo?: any, updates: 
                   {t.hero.ctaPrimary} <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
                 </Link>
               </div>
-              <Link href="/check" className="px-8 py-4 bg-white/40 dark:bg-white/5 backdrop-blur-2xl border border-white/60 dark:border-white/10 text-slate-900 dark:text-white font-medium rounded-full hover:bg-white/60 dark:hover:bg-white/10 hover:scale-[1.02] transition-all flex justify-center items-center gap-2 w-full sm:w-auto shadow-sm group">
-                <Search className="w-5 h-5 opacity-50 group-hover:text-indigo-500 group-hover:opacity-100 transition-colors" />
-                {t.hero.ctaSecondary}
-              </Link>
             </motion.div>
           </motion.div>
 

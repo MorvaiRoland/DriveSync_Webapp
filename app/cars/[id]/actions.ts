@@ -8,7 +8,6 @@ import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 import { render } from '@react-email/render'
 import ServiceReminderEmail from '@/components/emails/ServiceReminderEmail'
 import { randomBytes } from 'crypto'
-import { v4 as uuidv4 } from 'uuid'
 
 // --- ACCESS CONTROL HELPER ---
 
@@ -35,7 +34,7 @@ async function verifyCarAccess(supabase: any, carId: string, writeRequired: bool
     return null
   }
 
-  const isPublic = car.is_public_history || (car.is_for_sale && car.is_listed_on_marketplace)
+  const isPublic = car.is_public_history
   if (isPublic) {
     return { user, car }
   }
@@ -768,111 +767,4 @@ export async function deleteVignette(formData: FormData) {
   revalidatePath(`/cars/${car_id}`)
 }
 
-export async function toggleSaleMode(formData: FormData) {
-  const supabase = await createClient()
-  const carId = formData.get('car_id') as string
-  
-  const carAccess = await verifyCarAccess(supabase, carId, true)
-  if (!carAccess) {
-      return { success: false, error: 'Hozzáférés megtagadva' }
-  }
-  const { user } = carAccess
-  
-  // Boolean konverziók
-  const enable = formData.get('enable') === 'true'
-  const listedOnMarketplace = formData.get('listed_on_marketplace') === 'on'
-  const hidePrices = formData.get('hide_prices') === 'on'
-  const hideSensitive = formData.get('hide_sensitive') === 'on'
-  const exchangePossible = formData.get('exchange_possible') === 'on'
-  // ÚJ: Szervizköltségek elrejtése flag
-  const hideServiceCosts = formData.get('hide_service_costs') === 'on'
-
-  // Adatok
-  const price = formData.get('price') ? parseInt(formData.get('price') as string) : null
-  const sellerPhone = formData.get('seller_phone') as string
-  const location = formData.get('location') as string
-  const description = formData.get('description') as string
-
-  // --- ÚJ: Képfeltöltés kezelése ---
-  const imageFiles = formData.getAll('images') as File[]
-  const newImageUrls: string[] = []
-
-  // Ha vannak feltöltendő képek
-  if (imageFiles && imageFiles.length > 0) {
-    for (const file of imageFiles) {
-        // Ellenőrizzük, hogy valódi fájl-e és van-e mérete
-        if (file.size > 0 && file.name !== 'undefined') {
-            const fileExt = file.name.split('.').pop()
-            // Egyedi fájlnév generálás: user_id/car_id/timestamp_random.ext
-            const fileName = `${user.id}/${carId}/sale_${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`
-            
-            // Feltöltés a 'car-images' bucket-be
-            const { error: uploadError } = await supabase.storage
-                .from('car-images')
-                .upload(fileName, file)
-
-            if (uploadError) {
-                console.error('Képfeltöltési hiba:', uploadError)
-                // Opcionális: itt megállíthatjuk a folyamatot, vagy csak logolunk
-            } else {
-                // Publikus URL lekérése
-                const { data } = supabase.storage.from('car-images').getPublicUrl(fileName)
-                newImageUrls.push(data.publicUrl)
-            }
-        }
-    }
-  }
-
-  try {
-    // 1. Lekérjük a jelenlegi autót
-    const { data: currentCar } = await supabase
-      .from('cars')
-      .select('share_token, sale_images') // Lekérjük a meglévő képeket is
-      .eq('id', carId)
-      .single()
-    
-    // 2. Token generálás, ha nincs, DE eladóvá tesszük
-    let shareToken = currentCar?.share_token
-    if (enable && !shareToken) {
-      shareToken = uuidv4()
-    }
-
-    // 3. Képek összefűzése: Meglévő képek + Új képek
-    // Feltételezzük, hogy a 'sale_images' egy text[] oszlop az adatbázisban
-    const existingImages = currentCar?.sale_images || []
-    const updatedImages = [...existingImages, ...newImageUrls]
-
-    // 4. Adatbázis frissítés
-    const { error } = await supabase
-      .from('cars')
-      .update({
-        is_for_sale: enable,
-        share_token: shareToken,
-        is_listed_on_marketplace: enable ? listedOnMarketplace : false,
-        hide_prices: hidePrices,
-        hide_sensitive: hideSensitive,
-        hide_service_costs: hideServiceCosts, // ÚJ MEZŐ MENTÉSE
-        exchange_possible: exchangePossible,
-        price: price,
-        seller_phone: sellerPhone,
-        location: location,
-        description: description,
-        sale_images: updatedImages, // ÚJ: KÉPEK MENTÉSE
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', carId)
-
-    if (error) throw error
-
-    // 5. Cache frissítés
-    revalidatePath(`/cars/${carId}`)
-    revalidatePath('/marketplace')
-    revalidatePath('/') 
-
-    return { success: true }
-  } catch (error: any) {
-    console.error('Mentési hiba:', error)
-    return { success: false, error: error.message || 'Hiba történt a mentés során' }
-  }
-}
 

@@ -2,7 +2,7 @@ import { createClient } from '@/supabase/server'
 import { signOut } from '@/app/login/action'
 import { redirect } from 'next/navigation'
 import SettingsDashboard from '@/components/SettingsDashboard'
-import { getSubscriptionStatus, PLAN_LIMITS } from '@/utils/subscription'
+import { getSubscriptionStatus } from '@/utils/subscription'
 import { AuroraBackground, DashboardNav, BottomNav } from '@/components/SharedNavigation'
 import { AlertCircle, CheckCircle2 } from 'lucide-react'
 import Link from 'next/link'
@@ -29,9 +29,6 @@ export default async function SettingsPage({ searchParams }: PageProps) {
   // Get subscription status
   const subscriptionResult = await getSubscriptionStatus(supabase, user.id)
   const { plan, isTrial } = subscriptionResult
-  const limits = PLAN_LIMITS[plan]
-  const isPro = limits.aiMechanic
-
   // Get raw subscription data for invoice portal
   const { data: subscription } = await supabase
     .from('subscriptions')
@@ -61,8 +58,8 @@ export default async function SettingsPage({ searchParams }: PageProps) {
       <AuroraBackground />
 
       {/* Navigation */}
-      <DashboardNav userName={displayName} plan={plan} isTrial={isTrial} isPro={isPro} signOutAction={signOut} />
-      <BottomNav isPro={isPro} />
+      <DashboardNav userName={displayName} plan={plan} isTrial={isTrial} signOutAction={signOut} />
+      <BottomNav />
 
       {/* Main Container */}
       <main

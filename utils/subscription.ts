@@ -10,8 +10,6 @@ export const PLAN_LIMITS = {
     cloudSync: true, // Alap szinkronizáció marad
     export: false, // Export letiltva
     storage: false,
-    serviceMap: false,
-    vinSearch: false,
     tripPlanner: false,
     mileageLog: false // Útnyilvántartás (Trips) letiltva
   },
@@ -22,8 +20,6 @@ export const PLAN_LIMITS = {
     cloudSync: true,
     export: true, // Export engedélyezve
     storage: true,
-    serviceMap: true,
-    vinSearch: true,
     tripPlanner: true,
     mileageLog: true // Útnyilvántartás engedélyezve
   },
@@ -34,8 +30,6 @@ export const PLAN_LIMITS = {
     cloudSync: true,
     export: true, // Export engedélyezve
     storage: true,
-    serviceMap: true,
-    vinSearch: true,
     tripPlanner: true,
     mileageLog: true // Útnyilvántartás engedélyezve
   }

@@ -9,7 +9,6 @@ const LoadingWidget = () => <div className="h-32 w-full bg-slate-100 dark:bg-whi
 export const ChangelogModal = dynamic(() => import('@/components/ChangelogModal'), { ssr: false });
 export const AiMechanic = dynamic(() => import('@/components/AiMechanic'), { ssr: false });
 export const CongratulationModal = dynamic(() => import('@/components/CongratulationModal'), { ssr: false });
-export const GamificationWidget = dynamic(() => import('@/components/GamificationWidget'), { loading: LoadingWidget });
 
 // WeatherWidget & FuelWidget – from unified DashboardWidgets (glass/light-dark ready)
 export const WeatherWidget = dynamic(

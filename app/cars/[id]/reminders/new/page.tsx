@@ -1,6 +1,6 @@
 import { createClient } from '@/supabase/server'
 import { notFound, redirect } from 'next/navigation'
-import { getSubscriptionStatus, PLAN_LIMITS } from '@/utils/subscription'
+import { getSubscriptionStatus } from '@/utils/subscription'
 import { AuroraBackground, DashboardNav, BottomNav } from '@/components/SharedNavigation'
 import { signOut } from '@/app/login/action'
 import ReminderFormClient from './ReminderFormClient'
@@ -48,9 +48,6 @@ export default async function NewReminderPage(props: Props) {
   // Fetch subscription details for navbar
   const subscriptionResult = await getSubscriptionStatus(supabase, user.id)
   const { plan, isTrial } = subscriptionResult
-  const limits = PLAN_LIMITS[plan]
-  const isPro = limits.aiMechanic
-
   const displayName = user.user_metadata?.full_name || user.user_metadata?.display_name || user.email?.split('@')[0]
 
   return (
@@ -58,8 +55,8 @@ export default async function NewReminderPage(props: Props) {
       <AuroraBackground />
 
       {/* Navigation Pill */}
-      <DashboardNav userName={displayName} plan={plan} isTrial={isTrial} isPro={isPro} signOutAction={signOut} />
-      <BottomNav isPro={isPro} />
+      <DashboardNav userName={displayName} plan={plan} isTrial={isTrial} signOutAction={signOut} />
+      <BottomNav />
 
       {/* Main Page Area */}
       <main

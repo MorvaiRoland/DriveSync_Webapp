@@ -55,10 +55,9 @@ export default function TermsPage() {
         <li><strong>Járműnyilvántartás:</strong> Személygépjárművek digitális szervizkönyvének vezetése, szerviztörténet rögzítése és kezelése.</li>
         <li><strong>Költségkövetés és elemzés:</strong> Üzemanyag- és karbantartási kiadások nyomon követése, vizuális statisztikák és előrejelzések.</li>
         <li><strong>AI Szerelő asszisztens:</strong> Mesterséges intelligencia alapú járműdiagnosztikai tanácsadás (Pro előfizetők számára).</li>
-        <li><strong>Kereskedői funkciók:</strong> Járművek hirdetése a beépített piactéren, kereskedői adatlapok generálása.</li>
+        <li><strong>Kereskedői funkciók:</strong> Kereskedői adatlapok generálása.</li>
         <li><strong>PDF riport generálás:</strong> Professzionális járműriportok exportálása PDF formátumban.</li>
         <li><strong>Emlékeztető rendszer:</strong> Szerviz- és kötelező biztosítási emlékeztetők automatikus e-mail értesítéssel.</li>
-        <li><strong>Térkép és helyszínkereső:</strong> Közeli szervizek, benzinkutak és parkolók megjelenítése.</li>
       </ul>
 
       {/* 4 */}
@@ -78,7 +77,7 @@ export default function TermsPage() {
       <p>A Platform az alábbi előfizetési konstrukciókat kínálja:</p>
       <ul>
         <li><strong>Starter (Ingyenes):</strong> Korlátozott funkcionalitás, 1 jármű, alapvető nyilvántartás.</li>
-        <li><strong>Pro (Havidíjas):</strong> Korlátlan járműnyilvántartás, AI Szerelő, VIN-kereső, fejlett statisztikák.</li>
+        <li><strong>Pro (Havidíjas):</strong> Korlátlan járműnyilvántartás, AI Szerelő, fejlett statisztikák.</li>
         <li><strong>Founder Edition (Örökös):</strong> Minden Pro funkció, egyszeri vásárlással, korlátlan hozzáférés.</li>
       </ul>
       <h3>5.2 Fizetési feltételek</h3>

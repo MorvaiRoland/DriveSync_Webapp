@@ -13,7 +13,6 @@ interface PricingClientProps {
   currentPlan?: string
   userName?: string
   isTrial?: boolean
-  isPro?: boolean
   signOutAction?: () => Promise<void>
 }
 
@@ -36,7 +35,6 @@ export default function PricingClient({
   currentPlan, 
   userName, 
   isTrial = false, 
-  isPro = false, 
   signOutAction 
 }: PricingClientProps) {
   const [loadingDashboard, setLoadingDashboard] = useState(false)
@@ -56,8 +54,8 @@ export default function PricingClient({
       {/* NAVBAR */}
       {userEmail && userName && signOutAction ? (
         <>
-          <DashboardNav userName={userName} plan={initialPlan} isTrial={isTrial} isPro={isPro} signOutAction={signOutAction} />
-          <BottomNav isPro={isPro} />
+          <DashboardNav userName={userName} plan={initialPlan} isTrial={isTrial} signOutAction={signOutAction} />
+          <BottomNav />
         </>
       ) : (
         <nav className="fixed top-0 inset-x-0 z-50 px-3 sm:px-4" style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}>
@@ -133,7 +131,7 @@ export default function PricingClient({
               <FeatureItem text="1 autó kezelése" />
               <FeatureItem text="Szervizkönyv & Tankolások" />
               <FeatureItem text="Nincs AI Szerelő tanácsadás" dull />
-              <FeatureItem text="Nincs Export / VIN Kereső" dull />
+              <FeatureItem text="Nincs export" dull />
             </ul>
 
             <button 
@@ -172,8 +170,6 @@ export default function PricingClient({
                 <FeatureItem text="Korlátlan autó kezelése" active />
                 <FeatureItem text="AI Szerelő & Diagnosztika" active />
                 <FeatureItem text="Útnyilvántartás & Úttervező" active />
-                <FeatureItem text="VIN Alvázszám Kereső" active />
-                <FeatureItem text="Szerviz Térkép & Partnerek" active />
               </ul>
 
               <button 

@@ -2,23 +2,20 @@ import { createClient } from '@/supabase/server'
 import { signOut } from './login/action'
 import Link from 'next/link'
 import Image from 'next/image'
-import { redirect } from 'next/navigation'
 import dynamicImport from 'next/dynamic'
 import { getSubscriptionStatus, PLAN_LIMITS } from '@/utils/subscription'
 import { MOBILE_CARD_SIZES } from '@/utils/imageOptimization'
 import {
   Plus, CarFront, Users, Lock,
   Crown, ArrowRight, Bell, Activity,
-  Cpu, Zap, TrendingUp, Flame
+  Cpu, Zap, TrendingUp
 } from 'lucide-react'
 import QuickMileageForm from '@/components/QuickMileageForm'
 import { Metadata } from 'next'
 import OnboardingTour from '@/components/OnboardingTour'
-import { Suspense } from 'react'
-import MarketplaceSection from '@/components/MarketplaceSection'
 import {
   ChangelogModal, AiMechanic, CongratulationModal,
-  GamificationWidget, WeatherWidget, FuelWidget,
+  WeatherWidget, FuelWidget,
 } from '@/components/DashboardLazyComponents'
 import { AuroraBackground, DashboardNav, BottomNav } from '@/components/SharedNavigation'
 
@@ -303,7 +300,7 @@ function DealerDashboard({ user, cars }: { user: any; cars: any[] }) {
   return (
     <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#09090C] text-slate-900 dark:text-white font-sans transition-colors duration-700 relative">
       <AuroraBackground />
-      <DashboardNav userName={displayName} plan="dealer" isTrial={false} isPro={true} isDealer signOutAction={signOut} />
+      <DashboardNav userName={displayName} plan="dealer" isTrial={false} isDealer signOutAction={signOut} />
 
       <main className="relative z-10 max-w-5xl mx-auto px-4 pb-24"
         style={{ paddingTop: 'calc(max(0.75rem, env(safe-area-inset-top)) + 5rem)' }}>
@@ -403,16 +400,6 @@ async function UserDashboard({ user, supabase }: any) {
     fleetHealth = Math.round(total / myCars.length)
   }
 
-  // Badges
-  const totalMileage = myCars.reduce((s: number, c: any) => s + (c.mileage || 0), 0)
-  const badges = [
-    { id: 'first_car', name: 'Garázs Tulaj', icon: '🔑', description: 'Hozzáadtad az első autódat.', achieved: myCars.length >= 1, progress: myCars.length >= 1 ? '1/1' : '0/1' },
-    { id: 'fleet_boss', name: 'Flotta Főnök', icon: '😎', description: '3+ autó a garázsban.', achieved: myCars.length >= 3, progress: `${Math.min(myCars.length, 3)}/3` },
-    { id: 'world_traveler', name: 'Világutazó', icon: '🌍', description: '500,000 km összesítve.', achieved: totalMileage >= 500000, progress: `${Math.floor(Math.min(totalMileage, 500000) / 1000)}k/500k` },
-    { id: 'eco_warrior', name: 'Zöld Hullám', icon: '⚡', description: 'Elektromos/hibrid autó.', achieved: myCars.some((c: any) => ['Elektromos', 'Plug-in Hibrid', 'Hibrid'].includes(c.fuel_type)), progress: myCars.some((c: any) => ['Elektromos', 'Plug-in Hibrid', 'Hibrid'].includes(c.fuel_type)) ? '1/1' : '0/1' },
-    { id: 'caring', name: 'Gondos Gazda', icon: '🛠️', description: 'Rögzítettél szerviz eseményt.', achieved: hasServices, progress: hasServices ? '1/1' : '0/1' },
-  ]
-
   const hour = new Date().getHours()
   const greeting = hour < 10 ? 'Jó reggelt' : hour < 18 ? 'Szép napot' : 'Szép estét'
   const displayName = user.user_metadata?.full_name || user.user_metadata?.display_name || user.email?.split('@')[0]
@@ -429,8 +416,8 @@ async function UserDashboard({ user, supabase }: any) {
       {carsData.length > 0 && <ChangelogModal />}
 
       {/* Nav */}
-      <DashboardNav userName={displayName} plan={plan} isTrial={isTrial} isPro={isPro} signOutAction={signOut} />
-      <BottomNav isPro={isPro} />
+      <DashboardNav userName={displayName} plan={plan} isTrial={isTrial} signOutAction={signOut} />
+      <BottomNav />
 
       {/* Main */}
       <main
@@ -518,7 +505,7 @@ async function UserDashboard({ user, supabase }: any) {
                   <h3 className="text-sm font-black text-slate-900 dark:text-white mb-1 flex items-center gap-2">
                     <Zap className="w-4 h-4 text-orange-400" /> Próbáld ki a Pro funkciót
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-white/40 mb-3">AI Szerelő, korlátlan garázs és VIN kereső egy csomagban.</p>
+                  <p className="text-xs text-slate-500 dark:text-white/40 mb-3">AI Szerelő és korlátlan garázs egy csomagban.</p>
                   <Link href="/pricing" className="btn-primary text-xs inline-flex">
                     Csomagok <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
@@ -533,30 +520,6 @@ async function UserDashboard({ user, supabase }: any) {
             {/* Reminders + Activity */}
             <ActivityCard reminders={upcomingReminders} activity={recentActivity} />
 
-            {/* Gamification */}
-            <GamificationWidget badges={badges} />
-
-            {/* Marketplace */}
-            <Suspense fallback={<Skeleton />}>
-              <MarketplaceSection />
-            </Suspense>
-
-            {/* Showroom Battle CTA */}
-            <Link href="/showroom" className="group relative overflow-hidden rounded-2xl block">
-              <div className="rounded-2xl p-5 text-center relative
-                bg-gradient-to-br from-red-500/8 to-orange-500/5
-                border border-orange-500/15
-                hover:border-orange-500/30 transition-all duration-300">
-                <div className="absolute top-0 right-0 w-24 h-24 bg-orange-500/10 rounded-full blur-2xl -mr-8 -mt-8 pointer-events-none group-hover:scale-150 transition-transform duration-700" />
-                <div className="relative z-10">
-                  <div className="text-3xl mb-3 group-hover:rotate-12 transition-transform duration-500 inline-block">🔥</div>
-                  <h3 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-widest mb-3">Showroom Battle</h3>
-                  <div className="w-full border border-orange-500/20 py-2 rounded-xl text-xs font-black uppercase tracking-widest text-orange-400 flex items-center justify-center gap-2 group-hover:bg-orange-500 group-hover:text-white group-hover:border-orange-500 transition-all">
-                    Belépés <ArrowRight className="w-3.5 h-3.5" />
-                  </div>
-                </div>
-              </div>
-            </Link>
           </div>
         </div>
       </main>
@@ -587,8 +550,6 @@ export default async function Page({
   }
 
   const params = await searchParams
-  if (params.check !== undefined) return redirect('/check')
-
   const [promoRes, updatesRes] = await Promise.all([
     supabase.from('promotions').select('*').eq('is_active', true).order('created_at', { ascending: false }).limit(1).maybeSingle(),
     supabase.from('release_notes').select('*').order('release_date', { ascending: false }).limit(5)
