@@ -11,7 +11,7 @@ import { randomBytes } from 'crypto'
 
 // --- ACCESS CONTROL HELPER ---
 
-async function verifyCarAccess(supabase: any, carId: string, writeRequired: boolean = true) {
+async function verifyCarAccess(supabase: any, carId: string, _writeRequired: boolean = true) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return null
 
@@ -27,15 +27,6 @@ async function verifyCarAccess(supabase: any, carId: string, writeRequired: bool
   const isShared = car.car_shares?.some((share: any) => share.email === user.email)
 
   if (isOwner || isShared) {
-    return { user, car }
-  }
-
-  if (writeRequired) {
-    return null
-  }
-
-  const isPublic = car.is_public_history
-  if (isPublic) {
     return { user, car }
   }
 

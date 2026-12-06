@@ -17,6 +17,7 @@ interface HomeDashboardNavProps {
   displayName: string
   signOutAction: () => Promise<void>
   isDealer?: boolean
+  solid?: boolean
 }
 
 const links = [
@@ -28,6 +29,7 @@ export default function HomeDashboardNav({
   displayName,
   signOutAction,
   isDealer = false,
+  solid = false,
 }: HomeDashboardNavProps) {
   const pathname = usePathname()
   const initial = displayName.trim().charAt(0).toUpperCase() || 'D'
@@ -35,7 +37,9 @@ export default function HomeDashboardNav({
   return (
     <>
       <header className="sticky top-0 z-40 px-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6">
-        <nav className="mx-auto flex h-[4.25rem] max-w-7xl items-center gap-3 rounded-[1.5rem] border border-white/10 bg-[#111111]/80 px-3 shadow-[0_12px_40px_rgba(0,0,0,0.38)] backdrop-blur-2xl sm:px-5">
+        <nav className={`mx-auto flex h-[4.25rem] max-w-7xl items-center gap-3 rounded-[1.5rem] border px-3 shadow-[0_12px_40px_rgba(0,0,0,0.38)] sm:px-5 ${
+          solid ? 'border-white/[0.12] bg-[#111111]' : 'border-white/10 bg-[#111111]/80 backdrop-blur-2xl'
+        }`}>
           <Link href="/" className="flex min-w-0 items-center gap-2.5" aria-label="DynamicSense kezdőlap">
             <Image
               src="/DynamicSense-logo.png"

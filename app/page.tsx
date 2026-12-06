@@ -17,25 +17,29 @@ const DEV_SECRET_KEY = 'admin'
 
 async function UserDashboard({ user, supabase }: any) {
   const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
+  const carFields = 'id, make, model, year, plate, mileage, image_url, status, fuel_type, user_id, service_interval_km, last_service_mileage, created_at'
 
-  const [carsResult, remRes, actRes, costRes] = await Promise.all([
+  const [myCarsResult, sharedCarsResult, remRes, actRes, costRes] = await Promise.all([
     supabase
       .from('cars')
-      .select('id, make, model, year, plate, mileage, image_url, status, fuel_type, user_id, service_interval_km, last_service_mileage, created_at, events(type, mileage), car_shares(email)')
+      .select(`${carFields}, events(type, mileage)`)
+      .eq('user_id', user.id)
+      .eq('events.type', 'service')
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('cars')
+      .select(`${carFields}, car_shares!inner(email)`)
+      .neq('user_id', user.id)
+      .eq('car_shares.email', user.email ?? '')
       .order('created_at', { ascending: false }),
     supabase.from('service_reminders').select('*, cars!inner(make, model, user_id)').eq('cars.user_id', user.id).order('due_date', { ascending: true }).limit(3),
     supabase.from('events').select('id, title, event_date, cost, car_id, cars!inner(make, model, user_id)').eq('cars.user_id', user.id).order('event_date', { ascending: false }).limit(5),
-    supabase.from('events').select('cost, event_date, cars!inner(user_id)').eq('cars.user_id', user.id).gte('event_date', thirtyDaysAgo),
+    supabase.from('events').select('cost, cars!inner(user_id)').eq('cars.user_id', user.id).gte('event_date', thirtyDaysAgo),
   ])
 
-  const carsData = carsResult.data || []
-
-  const myCars = carsData.filter((car: any) => car.user_id === user.id)
-  const sharedCars = carsData.filter((car: any) =>
-    car.user_id !== user.id && car.car_shares?.some((share: any) => share.email === user.email)
-  )
-
-  const latestCarId = myCars[0]?.id ?? carsData[0]?.id ?? null
+  const myCars = myCarsResult.data || []
+  const sharedCars = sharedCarsResult.data || []
+  const latestCarId = myCars[0]?.id ?? sharedCars[0]?.id ?? null
   const upcomingReminders = remRes.data || []
   const recentActivity = actRes.data || []
   const spentLast30Days = (costRes.data || []).reduce((sum: number, event: any) => sum + (event.cost || 0), 0)
@@ -60,7 +64,7 @@ async function UserDashboard({ user, supabase }: any) {
     || user.user_metadata?.display_name
     || user.email?.split('@')[0]
     || 'Autós'
-  const showTour = !carsData.length && (Date.now() - new Date(user.created_at || Date.now()).getTime()) / 36e5 < 24
+  const showTour = !myCars.length && !sharedCars.length && (Date.now() - new Date(user.created_at || Date.now()).getTime()) / 36e5 < 24
 
   return (
     <DashboardHome

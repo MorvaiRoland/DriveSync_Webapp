@@ -20,57 +20,56 @@ export default function CarHealthWidget({ car, kmRemaining, serviceIntervalKm, o
     const estimatedBatteryHealth = Math.max(85, 100 - (car.mileage / 15000)); 
     
     return (
-      <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6 relative overflow-hidden">
-        {/* Háttér dekoráció */}
-        <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-500/10 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none"></div>
+      <div className="relative overflow-hidden rounded-[1.6rem] border border-white/10 bg-[#151515]/80 p-5 shadow-[0_14px_44px_rgba(0,0,0,0.42)] backdrop-blur-2xl sm:p-6">
+        <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-amber-300/[0.08] blur-3xl" />
 
-        <div className="flex justify-between items-center mb-6 relative z-10">
-          <h3 className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-            <Zap className="w-5 h-5 text-cyan-500 fill-cyan-500/20" />
+        <div className="relative z-10 mb-6 flex items-center justify-between">
+          <h3 className="flex items-center gap-2 font-bold text-white">
+            <Zap className="h-5 w-5 fill-amber-300/20 text-amber-200" />
             E-Drive Rendszer
           </h3>
           <form action={resetServiceCounter}>
              <input type="hidden" name="car_id" value={car.id.toString()} />
-             <button className="text-[10px] font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-500 px-3 py-1.5 rounded-lg uppercase tracking-wider transition-colors">
+             <button className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white/55 transition-colors hover:border-amber-300/25 hover:text-amber-100">
                Szerviz Reset
              </button>
           </form>
         </div>
 
-        <div className="flex items-center gap-6 mb-6">
+        <div className="relative z-10 mb-6 flex items-center gap-6">
            <div className="flex-1 space-y-4">
               {/* Akkumulátor SOH (State of Health) */}
               <div>
-                 <div className="flex justify-between items-end mb-2">
-                    <span className="text-xs font-bold text-slate-400 uppercase">Akku Egészség (Becsült)</span>
-                    <span className="text-xl font-black text-cyan-600 dark:text-cyan-400">{estimatedBatteryHealth.toFixed(1)}%</span>
+                 <div className="mb-2 flex items-end justify-between">
+                    <span className="text-xs font-bold uppercase text-white/45">Akku állapota (becsült)</span>
+                    <span className="text-xl font-black text-amber-200">{estimatedBatteryHealth.toFixed(1)}%</span>
                  </div>
-                 <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-3 overflow-hidden">
-                    <div className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-600" style={{ width: `${estimatedBatteryHealth}%` }}></div>
+                 <div className="h-3 w-full overflow-hidden rounded-full bg-white/[0.08]">
+                    <div className="h-full rounded-full bg-gradient-to-r from-amber-300 to-yellow-600" style={{ width: `${estimatedBatteryHealth}%` }}></div>
                  </div>
               </div>
 
               {/* Következő átvizsgálás */}
               <div className="grid grid-cols-2 gap-4">
-                 <div className="bg-cyan-50 dark:bg-cyan-900/10 p-3 rounded-xl border border-cyan-100 dark:border-cyan-900/30">
-                    <p className="text-[10px] text-cyan-600/70 dark:text-cyan-400/70 uppercase font-bold mb-1">Következő Szerviz</p>
-                    <p className={`font-bold ${kmRemaining > 0 ? 'text-slate-800 dark:text-slate-200' : 'text-red-500'}`}>
+                 <div className="rounded-xl border border-amber-300/15 bg-amber-300/[0.05] p-3">
+                    <p className="mb-1 text-[10px] font-bold uppercase text-amber-200/65">Következő szerviz</p>
+                    <p className={`font-bold ${kmRemaining > 0 ? 'text-white/90' : 'text-red-300'}`}>
                        {kmRemaining > 0 ? `${Math.round(kmRemaining).toLocaleString()} km` : 'Esedékes!'}
                     </p>
                  </div>
-                 <div className="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-                    <p className="text-[10px] text-slate-400 uppercase font-bold mb-1">Ciklus</p>
-                    <p className="font-bold text-slate-800 dark:text-slate-200">{serviceIntervalKm.toLocaleString()} km</p>
+                 <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
+                    <p className="mb-1 text-[10px] font-bold uppercase text-white/40">Ciklus</p>
+                    <p className="font-bold text-white/85">{serviceIntervalKm.toLocaleString()} km</p>
                  </div>
               </div>
            </div>
         </div>
 
-        <div className="flex items-start gap-3 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
-           <BatteryCharging className="w-5 h-5 text-slate-400 mt-0.5" />
+        <div className="relative z-10 flex items-start gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
+           <BatteryCharging className="mt-0.5 h-5 w-5 text-amber-200/70" />
            <div>
-              <p className="text-xs font-bold text-slate-700 dark:text-slate-300">Átvizsgálási Emlékeztető</p>
-              <p className="text-[10px] text-slate-500 leading-relaxed mt-0.5">
+              <p className="text-xs font-bold text-white/80">Átvizsgálási emlékeztető</p>
+              <p className="mt-0.5 text-[10px] leading-relaxed text-white/45">
                  Az elektromos autóknál nincs olajcsere, de a fékfolyadék, hűtőközeg és a futómű ellenőrzése kritikus a megadott intervallumban.
               </p>
            </div>
@@ -81,55 +80,55 @@ export default function CarHealthWidget({ car, kmRemaining, serviceIntervalKm, o
 
   // --- HAGYOMÁNYOS / HIBRID AUTÓ NÉZET (Eredeti design) ---
   const safeOilLife = Math.min(100, Math.max(0, oilLife));
-  let colorClass = 'text-emerald-500';
-  let trackColor = 'bg-emerald-500';
-  if (safeOilLife < 20) { colorClass = 'text-red-500'; trackColor = 'bg-red-500'; } 
-  else if (safeOilLife < 50) { colorClass = 'text-amber-500'; trackColor = 'bg-amber-500'; }
+  let colorClass = 'text-emerald-300';
+  let trackColor = 'bg-emerald-400';
+  if (safeOilLife < 20) { colorClass = 'text-red-300'; trackColor = 'bg-red-400'; }
+  else if (safeOilLife < 50) { colorClass = 'text-amber-200'; trackColor = 'bg-amber-300'; }
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-6">
-        <div className="flex justify-between items-center mb-6">
-            <h3 className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-               <Droplets className="w-5 h-5 text-slate-400" />
+    <div className="rounded-[1.6rem] border border-white/10 bg-[#151515]/80 p-5 shadow-[0_14px_44px_rgba(0,0,0,0.42)] backdrop-blur-2xl sm:p-6">
+        <div className="mb-6 flex items-center justify-between">
+            <h3 className="flex items-center gap-2 font-bold text-white">
+               <Droplets className="h-5 w-5 text-amber-200" />
                Motor & Olaj
             </h3>
             <form action={resetServiceCounter}>
                 <input type="hidden" name="car_id" value={car.id.toString()} />
-                <button className="text-[10px] font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-500 px-3 py-1.5 rounded-lg uppercase tracking-wider transition-colors">
+                <button className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white/55 transition-colors hover:border-amber-300/25 hover:text-amber-100">
                    Nullázás
                 </button>
             </form>
         </div>
-        <div className="flex items-center gap-6 mb-8">
+        <div className="mb-8 flex items-center gap-6">
             <div className="flex-1 space-y-4">
                 <div>
-                    <div className="flex justify-between items-end mb-2">
-                            <span className="text-xs font-bold text-slate-400 uppercase">Olaj Élettartam</span>
+                    <div className="mb-2 flex items-end justify-between">
+                            <span className="text-xs font-bold uppercase text-white/45">Olaj élettartama</span>
                             <span className={`text-xl font-black ${colorClass}`}>{Math.round(safeOilLife)}%</span>
                     </div>
-                    <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-3 overflow-hidden">
+                    <div className="h-3 w-full overflow-hidden rounded-full bg-white/[0.08]">
                         <div className={`h-full rounded-full transition-all duration-1000 ${trackColor}`} style={{ width: `${safeOilLife}%` }}></div>
                     </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4 pt-2">
-                        <div className="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-                            <p className="text-[10px] text-slate-400 uppercase font-bold">Még megtehető</p>
-                            <p className="font-bold text-slate-800 dark:text-slate-200">{kmRemaining > 0 ? `${Math.round(kmRemaining).toLocaleString()} km` : 'Túlfutás!'}</p>
+                        <div className="rounded-xl border border-amber-300/15 bg-amber-300/[0.05] p-3">
+                            <p className="text-[10px] font-bold uppercase text-amber-200/65">Még megtehető</p>
+                            <p className={`font-bold ${kmRemaining > 0 ? 'text-white/90' : 'text-red-300'}`}>{kmRemaining > 0 ? `${Math.round(kmRemaining).toLocaleString()} km` : 'Túlfutás!'}</p>
                         </div>
-                        <div className="bg-slate-50 dark:bg-slate-800/50 p-3 rounded-xl border border-slate-100 dark:border-slate-800">
-                            <p className="text-[10px] text-slate-400 uppercase font-bold">Ciklus</p>
-                            <p className="font-bold text-slate-800 dark:text-slate-200">{serviceIntervalKm.toLocaleString()} km</p>
+                        <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
+                            <p className="text-[10px] font-bold uppercase text-white/40">Ciklus</p>
+                            <p className="font-bold text-white/85">{serviceIntervalKm.toLocaleString()} km</p>
                         </div>
                 </div>
             </div>
         </div>
         
         {/* Alsó infó sáv */}
-        <div className="flex items-start gap-3 p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
-           <Activity className="w-5 h-5 text-slate-400 mt-0.5" />
+        <div className="flex items-start gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
+           <Activity className="mt-0.5 h-5 w-5 text-amber-200/70" />
            <div>
-              <p className="text-xs font-bold text-slate-700 dark:text-slate-300">Szervizintervallum</p>
-              <p className="text-[10px] text-slate-500 leading-relaxed mt-0.5">
+              <p className="text-xs font-bold text-white/80">Szervizintervallum</p>
+              <p className="mt-0.5 text-[10px] leading-relaxed text-white/45">
                  A rendszer a futott kilométer alapján számolja az olajcserét. Ha elérte a 0-t, azonnal szerviz szükséges.
               </p>
            </div>

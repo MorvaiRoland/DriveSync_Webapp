@@ -6,65 +6,42 @@ import Image from 'next/image'
 import {
   Fuel, Wrench, Bell, Map, Package,
   Disc, Snowflake, Sun, Wallet, Banknote,
-  Lightbulb, Plus, Trash2, Gauge, History,
+  Plus, Trash2, Gauge, History,
   CarFront, Zap, TrendingUp, TrendingDown,
-  Droplet, Eye, ChevronRight, FileText, Calendar,
-  Activity, Info, Warehouse, Pencil, AlertCircle
+  Activity, Pencil, AlertCircle,
+  ShieldCheck, CalendarDays
 } from 'lucide-react'
-import { motion, AnimatePresence } from 'framer-motion'
 import { deleteEvent, deleteReminder } from './actions'
 import DocumentManager from './DocumentManager'
 import ExportMenu from '@/components/ExportMenu'
-import PublicToggle from '@/components/PublicToggle'
 import VignetteManager from '@/components/VignetteManager'
-import SmartParkingWidget from '@/components/SmartParkingWidget'
 import dynamic from 'next/dynamic'
 import CarHealthWidget from '@/components/CarHealthWidget'
 
 const AnalyticsCharts = dynamic(() => import('@/components/AnalyticsCharts'), { ssr: false })
-const PredictiveMaintenance = dynamic(() => import('@/components/PredictiveMaintenance'), { ssr: false })
 
 // ──────────────────────────────────────────
 // CONFIGURATION & HELPERS
 // ──────────────────────────────────────────
-const COLORS = {
-  fuel: '#3b82f6',
-  service: '#ef4444',
-  insurance: '#8b5cf6',
-  maintenance: '#f59e0b',
-  parking: '#10b981',
-  tax: '#64748b',
-  other: '#94a3b8'
-}
-
-const CATEGORY_LABELS = {
-  fuel: 'Üzemanyag', service: 'Szerviz', insurance: 'Biztosítás',
-  maintenance: 'Karbantartás', parking: 'Parkolás', tax: 'Adó/Illeték', other: 'Egyéb'
-}
-
-const formatHUF = (val: number) =>
-  new Intl.NumberFormat('hu-HU', { style: 'currency', currency: 'HUF', maximumFractionDigits: 0 }).format(val)
-
 const formatNumber = (val: number) =>
   new Intl.NumberFormat('hu-HU').format(val)
 
 const getExpiryStatus = (dateString: string | null) => {
-  if (!dateString) return { label: 'Nincs megadva', status: 'Kitöltés...', alert: false, color: 'text-slate-400 dark:text-slate-500', bg: 'bg-slate-50/50 dark:bg-white/5 border border-dashed border-slate-200 dark:border-white/10' }
+  if (!dateString) return { label: 'Nincs megadva', status: 'Nincs megadva', alert: false }
   const today = new Date()
   const expiry = new Date(dateString)
   const diffTime = expiry.getTime() - today.getTime()
   const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-  if (diffDays < 0) return { label: 'Lejárt!', status: `${Math.abs(diffDays)} napja`, alert: true, color: 'text-red-600 dark:text-red-400', bg: 'bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-900/30' }
-  if (diffDays < 30) return { label: 'Lejáróban', status: `${diffDays} nap`, alert: true, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/30' }
-  return { label: 'Érvényes', status: expiry.toLocaleDateString('hu-HU'), alert: false, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/30' }
+  if (diffDays < 0) return { label: 'Lejárt!', status: `${Math.abs(diffDays)} napja`, alert: true }
+  if (diffDays < 30) return { label: 'Lejáróban', status: `${diffDays} nap`, alert: true }
+  return { label: 'Érvényes', status: expiry.toLocaleDateString('hu-HU'), alert: false }
 }
 
 function Glass({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
     <div className={`
-      bg-white/60 dark:bg-white/[0.04]
-      border border-white/70 dark:border-white/[0.08]
-      backdrop-blur-xl shadow-sm
+      border border-white/10 bg-[#151515]/80
+      shadow-[0_14px_44px_rgba(0,0,0,0.42)] backdrop-blur-2xl
       ${className}
     `}>
       {children}
@@ -82,19 +59,13 @@ export default function CarDetailsClient({
   tires,
   docs,
   vignettes,
-  activeParking,
   hasEditAccess,
-  signOutAction
 }: any) {
-  // Tabs states
-  const [leftTab, setLeftTab] = useState<'status' | 'finance' | 'fuel'>('status')
-  const [rightTab, setRightTab] = useState<'specs' | 'todos' | 'docs'>('todos')
   const [logFilter, setLogFilter] = useState<'all' | 'fuel' | 'service' | 'other'>('all')
 
   const carIdString = car.id.toString()
   const isElectric = car.fuel_type === 'Elektromos'
   const unit = isElectric ? 'kWh' : 'L'
-  const isPublic = car.is_public_history || false
 
   // Totals calculations
   const totalCost = events.reduce((sum: number, e: any) => sum + (e.cost || 0), 0)
@@ -121,23 +92,14 @@ export default function CarDetailsClient({
   const kmRemaining = nextServiceKm - car.mileage
   const kmSinceService = car.mileage - baseKm
 
-  let healthStatus = { text: 'Kiváló', color: 'text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/50', dot: 'bg-emerald-500' }
-  if (kmRemaining <= 0) healthStatus = { text: 'Szerviz Most!', color: 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-900/50', dot: 'bg-red-500 animate-pulse' }
-  else if (kmRemaining < 2000) healthStatus = { text: 'Hamarosan', color: 'text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900/50', dot: 'bg-amber-500' }
+  let healthStatus = { text: 'Kiváló', color: 'text-emerald-200 bg-emerald-400/10 border-emerald-300/20', dot: 'bg-emerald-300' }
+  if (kmRemaining <= 0) healthStatus = { text: 'Szerviz esedékes', color: 'text-red-200 bg-red-400/10 border-red-300/20', dot: 'bg-red-300 animate-pulse' }
+  else if (kmRemaining < 2000) healthStatus = { text: 'Hamarosan esedékes', color: 'text-amber-200 bg-amber-300/10 border-amber-300/20', dot: 'bg-amber-300' }
 
   const percentageUsed = Math.min(100, Math.max(0, (kmSinceService / serviceIntervalKm) * 100))
   const oilLife = 100 - percentageUsed
   const motStatus = getExpiryStatus(car.mot_expiry)
   const insuranceStatus = getExpiryStatus(car.insurance_expiry)
-
-  // Smart advice
-  const smartTips = []
-  if (!isElectric && oilLife < 15) smartTips.push('Az olajcsere nagyon hamarosan esedékes.')
-  if (isElectric && kmRemaining < 2000) smartTips.push('Közeleg a kötelező átvizsgálás ideje.')
-  if (car.mileage > 200000) smartTips.push(isElectric ? '200e km felett érdemes az akku SOH mérése.' : '200e km felett érdemes ellenőrizni a vezérlést.')
-  if (motStatus.alert) smartTips.push(`A műszaki vizsga kritikus: ${motStatus.status}`)
-  if (tires.length === 0) smartTips.push('Rögzítsd a gumikat a Gumihotelben.')
-  if (smartTips.length === 0) smartTips.push('Minden rendszer rendben. Biztonságos utat!')
 
   const healthProps = { car, oilLife, kmSinceService, serviceIntervalKm, kmRemaining, motStatus, insuranceStatus }
   const techProps = { car, avgConsumption, hasEditAccess }
@@ -152,303 +114,192 @@ export default function CarDetailsClient({
   })
 
   return (
-    <div className="space-y-6">
-
-      {/* ── CINEMATIC CAR IMAGE HERO VIEWPORT ── */}
-      <div className="relative w-full rounded-3xl overflow-hidden aspect-[16/9] md:aspect-[21/9] min-h-[300px] sm:min-h-[360px] bg-slate-950 border border-white/10 dark:border-white/10 shadow-2xl group">
-        {/* Car Image (Cinematic Cover) */}
+    <div className="space-y-5 sm:space-y-7">
+      <section className="group relative isolate h-[min(76vh,650px)] min-h-[460px] overflow-hidden rounded-[1.8rem] border border-white/10 bg-[#111111] shadow-[0_24px_70px_rgba(0,0,0,0.55)] sm:min-h-[520px] sm:rounded-[2.25rem]">
         {car.image_url ? (
-          <div className="absolute inset-0 z-0">
-            <Image
-              src={car.image_url}
-              alt={`${car.make} ${car.model}`}
-              fill
-              className="object-cover object-center group-hover:scale-[1.03] transition-transform duration-[1000ms] ease-out"
-              priority
-              quality={90}
-            />
-            {/* Dark radial/linear gradient overlay for high legibility */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-black/30 z-10" />
-            {/* Sweep light reflection effect */}
-            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/[0.08] to-transparent -skew-x-12 translate-x-[-100%] group-hover:translate-x-[200%] transition-transform duration-[1500ms] ease-out z-20 pointer-events-none" />
-          </div>
+          <Image
+            src={car.image_url}
+            alt={`${car.make} ${car.model}`}
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1280px) 92vw, 1280px"
+            className="object-cover object-[center_45%] transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+            priority
+            quality={90}
+          />
         ) : (
-          <div className="absolute inset-0 z-0 bg-gradient-to-tr from-slate-950 via-[#0a0f1d] to-slate-950 flex flex-col items-center justify-center overflow-hidden">
-            {/* Tech grid mesh backdrop */}
-            <div className="absolute inset-0 opacity-[0.03] pointer-events-none" aria-hidden>
-              <svg className="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-                <path d="M0,10 L100,10 M0,20 L100,20 M0,30 L100,30 M0,40 L100,40 M0,50 L100,50 M0,60 L100,60 M0,70 L100,70 M0,80 L100,80 M0,90 L100,90" stroke="currentColor" strokeWidth="0.15" />
-                <path d="M10,0 L10,100 M20,0 L20,100 M30,0 L30,100 M40,0 L40,100 M50,0 L50,100 M60,0 L60,100 M70,0 L70,100 M80,0 L80,100 M90,0 L90,100" stroke="currentColor" strokeWidth="0.15" />
-              </svg>
-            </div>
-            {/* Glowing neon vector wireframe car profile */}
-            <svg className="w-[80%] max-w-md opacity-85 select-none" viewBox="0 0 800 300" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <linearGradient id="neonGlow" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#ea580c" />
-                  <stop offset="50%" stopColor="#f59e0b" />
-                  <stop offset="100%" stopColor="#dc2626" />
-                </linearGradient>
-                <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-                  <feGaussianBlur stdDeviation="7" result="blur" />
-                  <feMerge>
-                    <feMergeNode in="blur" />
-                    <feMergeNode in="SourceGraphic" />
-                  </feMerge>
-                </filter>
-              </defs>
-              <g opacity="0.25">
-                <line x1="0" y1="260" x2="800" y2="260" stroke="#ea580c" strokeWidth="1.5" />
-                <line x1="0" y1="280" x2="800" y2="280" stroke="#ea580c" strokeWidth="1" />
-                <line x1="100" y1="260" x2="0" y2="300" stroke="#ea580c" strokeWidth="1" />
-                <line x1="250" y1="260" x2="150" y2="300" stroke="#ea580c" strokeWidth="1" />
-                <line x1="400" y1="260" x2="400" y2="300" stroke="#ea580c" strokeWidth="1" />
-                <line x1="550" y1="260" x2="650" y2="300" stroke="#ea580c" strokeWidth="1" />
-                <line x1="700" y1="260" x2="800" y2="300" stroke="#ea580c" strokeWidth="1" />
-              </g>
-              <path d="M 120,240 L 180,240 C 195,240 205,210 220,210 C 235,210 245,240 260,240 L 540,240 C 555,240 565,210 580,210 C 595,210 605,240 620,240 L 680,240 C 710,240 730,220 740,200 C 745,190 745,175 735,165 C 720,150 680,140 640,135 C 610,130 550,110 510,95 C 470,80 380,75 320,80 C 250,85 190,115 160,135 C 130,155 100,180 90,195 C 80,210 90,240 120,240 Z" stroke="url(#neonGlow)" strokeWidth="3" filter="url(#glow)" strokeLinecap="round" strokeLinejoin="round" />
-              <circle cx="220" cy="210" r="32" stroke="url(#neonGlow)" strokeWidth="3" filter="url(#glow)" />
-              <circle cx="220" cy="210" r="16" stroke="url(#neonGlow)" strokeWidth="1.5" />
-              <circle cx="580" cy="210" r="32" stroke="url(#neonGlow)" strokeWidth="3" filter="url(#glow)" />
-              <circle cx="580" cy="210" r="16" stroke="url(#neonGlow)" strokeWidth="1.5" />
-              <path d="M 50,150 L 110,150" stroke="#ea580c" strokeWidth="1.5" opacity="0.5" strokeDasharray="10 5" />
-              <path d="M 30,170 L 80,170" stroke="#f59e0b" strokeWidth="1.5" opacity="0.4" strokeDasharray="5 5" />
-              <path d="M 680,105 L 730,115" stroke="#dc2626" strokeWidth="1.5" opacity="0.6" />
-            </svg>
-            <div className="text-[9px] font-mono tracking-[0.25em] text-orange-400/40 uppercase select-none animate-pulse mb-6">DYNAMIC ENGINE SPECIFICATIONS</div>
+          <div className="absolute inset-0 flex items-center justify-center bg-[radial-gradient(ellipse_at_55%_30%,rgba(245,158,11,0.16),transparent_38%),linear-gradient(145deg,#191919,#080808)]">
+            <CarFront className="h-32 w-32 text-amber-200/20 sm:h-48 sm:w-48" strokeWidth={0.8} />
           </div>
         )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/65 to-black/15" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-transparent to-transparent" />
 
-        {/* Floating Top Action Pill Overlays */}
-        <div className="absolute top-4 left-4 right-4 z-20 flex justify-between items-center">
-          <Link href="/" className="flex items-center gap-2 text-white/80 hover:text-white bg-black/40 backdrop-blur-md px-3.5 py-2 rounded-xl border border-white/10 transition-all hover:bg-white/15 text-[10px] font-bold uppercase tracking-widest shadow-lg">
-            <Warehouse className="w-3.5 h-3.5" />
-            <span>Garázs</span>
-          </Link>
-          <div className="flex items-center gap-2">
-            {hasEditAccess && <div className="shadow-lg"><ExportMenu car={car} events={events} /></div>}
-
-            {hasEditAccess && (
-              <Link href={`/cars/${car.id}/edit`} className="bg-black/40 hover:bg-black/50 text-white p-2.5 rounded-xl backdrop-blur-md transition-colors border border-white/10 shadow-lg">
-                <Pencil className="w-3.5 h-3.5" />
-              </Link>
-            )}
-          </div>
-        </div>
-
-        {/* Bottom Floating Glass Console Bar (Floating HUD island) */}
-        <div className="absolute bottom-4 left-4 right-4 z-20 p-4 sm:p-5 backdrop-blur-md bg-black/60 border border-white/10 rounded-2xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shadow-xl">
-          <div className="space-y-1.5">
-            <div className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[9px] font-bold uppercase tracking-widest ${healthStatus.color} shadow-sm`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${healthStatus.dot}`} />
+        <div className="relative z-10 flex h-full flex-col justify-between p-4 sm:p-7 lg:p-9">
+          <div className="flex items-start justify-between gap-3">
+            <span className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-xl ${healthStatus.color}`}>
+              <span className={`h-1.5 w-1.5 rounded-full ${healthStatus.dot}`} />
               {healthStatus.text}
-            </div>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight leading-none">
-                {car.make} <span className="text-white/60 font-light">{car.model}</span>
-              </h1>
-              <p className="text-white/40 font-mono text-[9px] tracking-[0.25em] uppercase mt-1">{hasEditAccess ? car.plate : '***-***'}</p>
+            </span>
+            <div className="flex items-center gap-2">
+              {hasEditAccess && <ExportMenu car={car} events={events} />}
+              {hasEditAccess && (
+                <Link
+                  href={`/cars/${car.id}/edit`}
+                  aria-label="Autó adatainak szerkesztése"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white/80 shadow-lg transition hover:border-amber-200/40 hover:bg-amber-300/10 hover:text-amber-100"
+                >
+                  <Pencil className="h-4 w-4" />
+                </Link>
+              )}
             </div>
           </div>
 
-          <div className="flex items-center gap-3 w-full sm:w-auto">
-            <div className="flex-1 sm:flex-none bg-white/10 px-4 py-2 rounded-xl border border-white/5 backdrop-blur-md flex flex-col items-center justify-center min-w-[100px]">
-              <p className="text-[8px] text-white/50 uppercase font-bold tracking-widest mb-0.5">Mérőóra</p>
-              <p className="font-mono font-bold text-xs text-white">{car.mileage.toLocaleString()} km</p>
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-8">
+            <div className="min-w-0">
+              <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.24em] text-amber-100/70">
+                {car.year || 'Jármű adatlap'}{car.fuel_type ? ` · ${car.fuel_type}` : ''}
+              </p>
+              <h1 className="max-w-3xl text-4xl font-semibold leading-[0.98] tracking-tight text-white sm:text-5xl lg:text-7xl">
+                {car.make}
+                <span className="block font-light text-white/70">{car.model}</span>
+              </h1>
+              <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-medium text-white/60">
+                {car.plate && <span className="rounded-lg border border-white/15 bg-black/35 px-3 py-1.5 font-mono tracking-[0.16em] text-white/85">{car.plate}</span>}
+                {car.transmission && <span>{car.transmission}</span>}
+                {car.color && <span>{car.color}</span>}
+              </div>
             </div>
-            <div className="flex-1 sm:flex-none bg-white/10 px-4 py-2 rounded-xl border border-white/5 backdrop-blur-md flex flex-col items-center justify-center min-w-[100px]">
-              <p className="text-[8px] text-white/50 uppercase font-bold tracking-widest mb-0.5">Szervizig</p>
-              <p className={`font-mono font-bold text-xs ${kmRemaining <= 1000 ? 'text-red-400' : 'text-emerald-400'}`}>{kmRemaining.toLocaleString()} km</p>
+
+            <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:min-w-[26rem]">
+              <div className="min-w-0 rounded-2xl border border-white/10 bg-black/45 p-3 backdrop-blur-xl sm:p-4">
+                <Gauge className="mb-3 h-4 w-4 text-amber-200" />
+                <p className="truncate text-[9px] font-semibold uppercase tracking-wider text-white/45">Kilométeróra</p>
+                <p className="mt-1 truncate text-sm font-bold tabular-nums text-white sm:text-base">{formatNumber(car.mileage || 0)} <span className="text-[10px] font-medium text-white/45">km</span></p>
+              </div>
+              <div className="min-w-0 rounded-2xl border border-white/10 bg-black/45 p-3 backdrop-blur-xl sm:p-4">
+                <Wrench className="mb-3 h-4 w-4 text-amber-200" />
+                <p className="truncate text-[9px] font-semibold uppercase tracking-wider text-white/45">Következő szerviz</p>
+                <p className={`mt-1 truncate text-sm font-bold tabular-nums sm:text-base ${kmRemaining <= 0 ? 'text-red-300' : 'text-white'}`}>
+                  {kmRemaining <= 0 ? 'Esedékes' : `${formatNumber(kmRemaining)} km`}
+                </p>
+              </div>
+              <div className="min-w-0 rounded-2xl border border-white/10 bg-black/45 p-3 backdrop-blur-xl sm:p-4">
+                <Activity className="mb-3 h-4 w-4 text-amber-200" />
+                <p className="truncate text-[9px] font-semibold uppercase tracking-wider text-white/45">Átlagfogyasztás</p>
+                <p className="mt-1 truncate text-sm font-bold text-white sm:text-base">{avgConsumption}</p>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-
-      {/* ── ACTION GRID (DESKTOP) ── */}
       {hasEditAccess && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
-          <Link href={`/cars/${carIdString}/events/new?type=fuel`} className="flex items-center justify-center gap-2 h-11 text-xs font-bold uppercase tracking-widest rounded-xl transition-all border border-transparent shadow-sm bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:scale-105 active:scale-95">
-            {isElectric ? <Zap className="w-4 h-4" /> : <Fuel className="w-4 h-4" />}
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5 sm:gap-3">
+          <Link href={`/cars/${carIdString}/events/new?type=fuel`} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-300 to-yellow-600 px-3 text-xs font-bold uppercase tracking-wider text-black shadow-lg shadow-amber-500/10 transition hover:brightness-110 active:scale-[0.98]">
+            {isElectric ? <Zap className="h-4 w-4" /> : <Fuel className="h-4 w-4" />}
             <span>{isElectric ? 'Töltés' : 'Tankolás'}</span>
           </Link>
-          <Link href={`/cars/${carIdString}/events/new?type=service`} className="flex items-center justify-center gap-2 h-11 text-xs font-bold uppercase tracking-widest rounded-xl transition-all border bg-white dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:text-orange-500 dark:hover:text-orange-400 hover:scale-105 active:scale-95">
-            <Wrench className="w-4 h-4" />
+          <Link href={`/cars/${carIdString}/events/new?type=service`} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-white/10 bg-[#151515]/80 px-3 text-xs font-bold uppercase tracking-wider text-white/75 transition hover:border-amber-300/25 hover:text-amber-100 active:scale-[0.98]">
+            <Wrench className="h-4 w-4 text-amber-200" />
             <span>Szerviz</span>
           </Link>
-          <Link href={`/cars/${carIdString}/reminders/new`} className="flex items-center justify-center gap-2 h-11 text-xs font-bold uppercase tracking-widest rounded-xl transition-all border bg-white dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:text-orange-500 dark:hover:text-orange-400 hover:scale-105 active:scale-95">
-            <Bell className="w-4 h-4" />
+          <Link href={`/cars/${carIdString}/reminders/new`} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-white/10 bg-[#151515]/80 px-3 text-xs font-bold uppercase tracking-wider text-white/75 transition hover:border-amber-300/25 hover:text-amber-100 active:scale-[0.98]">
+            <Bell className="h-4 w-4 text-amber-200" />
             <span>Teendő</span>
           </Link>
           {hasEditAccess && (
-            <Link href={`/cars/${carIdString}/trips`} className="flex items-center justify-center gap-2 h-11 text-xs font-bold uppercase tracking-widest rounded-xl transition-all border bg-white dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:text-orange-500 dark:hover:text-orange-400 hover:scale-105 active:scale-95">
-              <Map className="w-4 h-4" />
+            <Link href={`/cars/${carIdString}/trips`} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-white/10 bg-[#151515]/80 px-3 text-xs font-bold uppercase tracking-wider text-white/75 transition hover:border-amber-300/25 hover:text-amber-100 active:scale-[0.98]">
+              <Map className="h-4 w-4 text-amber-200" />
               <span>Utak</span>
             </Link>
           )}
-          <Link href={`/cars/${carIdString}/parts`} className="flex items-center justify-center gap-2 h-11 text-xs font-bold uppercase tracking-widest rounded-xl transition-all border bg-white dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:text-orange-500 dark:hover:text-orange-400 hover:scale-105 active:scale-95">
-            <Package className="w-4 h-4" />
+          <Link href={`/cars/${carIdString}/parts`} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-white/10 bg-[#151515]/80 px-3 text-xs font-bold uppercase tracking-wider text-white/75 transition hover:border-amber-300/25 hover:text-amber-100 active:scale-[0.98]">
+            <Package className="h-4 w-4 text-amber-200" />
             <span>Alkatrészek</span>
           </Link>
         </div>
       )}
 
-      {/* ── MAIN CONTENT AREA (Bento hubs) ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <section className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.65fr)_minmax(20rem,0.9fr)]">
+        <div className="min-w-0 space-y-5">
+          <CarHealthWidget {...healthProps} />
 
-        {/* ── LEFT MEGA-HUB: DYNAMICS & FINANCE (8 columns) ── */}
-        <div className="lg:col-span-7 xl:col-span-8 flex flex-col gap-6">
+          <Glass className="rounded-[1.6rem] p-4 sm:p-5">
+            <div className="mb-4 flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-amber-200" />
+              <h2 className="text-xs font-bold uppercase tracking-widest text-white">Érvényességek</h2>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[
+                { label: 'Műszaki vizsga', status: motStatus, icon: CalendarDays },
+                { label: 'Biztosítás', status: insuranceStatus, icon: ShieldCheck },
+              ].map(({ label, status, icon: Icon }) => {
+                const expired = status.label === 'Lejárt!'
+                const missing = status.label === 'Nincs megadva'
+                const tone = expired
+                  ? 'border-red-300/20 bg-red-400/[0.06] text-red-200'
+                  : missing
+                    ? 'border-white/[0.08] bg-white/[0.03] text-white/55'
+                    : status.alert
+                      ? 'border-amber-300/20 bg-amber-300/[0.05] text-amber-100'
+                      : 'border-emerald-300/15 bg-emerald-300/[0.04] text-emerald-100'
 
-          {/* Navigation/Tabs selector for Left Hub */}
-          <Glass className="rounded-2xl p-1.5 flex gap-1">
-            {[
-              { id: 'status', label: 'Státusz & AI', icon: Activity },
-              { id: 'finance', label: 'Költségek', icon: Wallet },
-              { id: 'fuel', label: 'Fogyasztás', icon: Fuel }
-            ].map(tab => {
-              const Icon = tab.icon
-              const active = leftTab === tab.id
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setLeftTab(tab.id as any)}
-                  className={`flex-1 flex items-center justify-center gap-2 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl transition-all duration-300 ${
-                    active
-                      ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm'
-                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span className="hidden sm:inline">{tab.label}</span>
-                </button>
-              )
-            })}
+                return (
+                  <div key={label} className={`flex min-w-0 items-center gap-3 rounded-2xl border p-3.5 ${tone}`}>
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-black/20">
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[9px] font-bold uppercase tracking-wider opacity-65">{label}</p>
+                      <p className="mt-1 truncate text-sm font-semibold">{status.status}</p>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
           </Glass>
 
-          {/* Tab content area */}
-          <div className="min-h-[400px]">
-            <AnimatePresence mode="wait">
-              {leftTab === 'status' && (
-                <motion.div key="status" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }} className="space-y-6">
-                  {/* Public toggle / alert */}
-                  {hasEditAccess && <PublicToggle carId={carIdString} isPublicInitial={isPublic} />}
-
-                  {/* Combined Health metrics */}
-                  <CarHealthWidget {...healthProps} />
-
-                  {/* Smart parking or predictive maintenance */}
-                  {hasEditAccess && (
-                    <SmartParkingWidget carId={carIdString} activeSession={activeParking} />
-                  )}
-
-                  {/* Predictive maint */}
-                  {hasEditAccess ? (
-                    <PredictiveMaintenance carId={car.id} carName={`${car.make} ${car.model}`} />
-                  ) : null}
-                </motion.div>
-              )}
-
-              {leftTab === 'finance' && (
-                <motion.div key="finance" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }} className="space-y-6">
-                  <CostCard {...costProps} />
-                  <AnalyticsCharts events={events} />
-                </motion.div>
-              )}
-
-              {leftTab === 'fuel' && (
-                <motion.div key="fuel" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }} className="space-y-6">
-                  <FuelTrackerCard events={events} isElectric={isElectric} carMileage={car.mileage} />
-                </motion.div>
-              )}
-            </AnimatePresence>
+          <div className="grid gap-5 md:grid-cols-2">
+            <CostCard {...costProps} />
+            <FuelTrackerCard events={events} isElectric={isElectric} carMileage={car.mileage} />
           </div>
+
+          <AnalyticsCharts events={events} />
         </div>
 
-        {/* ── RIGHT MEGA-HUB: SPECS & DOCS (4 columns) ── */}
-        <div className="lg:col-span-5 xl:col-span-4 flex flex-col gap-6">
+        <aside className="min-w-0 space-y-5">
+          {hasEditAccess && <RemindersList reminders={reminders} carId={carIdString} />}
 
-          {/* Tabs selector for Right Hub */}
-          <Glass className="rounded-2xl p-1.5 flex gap-1">
-            {[
-              { id: 'todos', label: 'Teendők', icon: Bell },
-              { id: 'specs', label: 'Specifikáció', icon: Info },
-              { id: 'docs', label: 'Garázs', icon: Package }
-            ].map(tab => {
-              const active = rightTab === tab.id
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setRightTab(tab.id as any)}
-                  className={`flex-1 py-2 text-[10px] font-bold uppercase tracking-widest rounded-xl transition-all duration-300 ${
-                    active
-                      ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm'
-                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              )
-            })}
+          <Glass className="rounded-[1.6rem] p-5 sm:p-6">
+            <TechnicalSpecs {...techProps} />
           </Glass>
 
-          {/* Tab Content right side */}
-          <div className="min-h-[350px]">
-            <AnimatePresence mode="wait">
-              {rightTab === 'todos' && (
-                <motion.div key="todos" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }} className="space-y-6">
-                  {hasEditAccess ? (
-                    <SmartTipsCard tips={smartTips} />
-                  ) : null}
-
-                  {hasEditAccess && (
-                    <RemindersList reminders={reminders} carId={carIdString} />
-                  )}
-
-                </motion.div>
-              )}
-
-              {rightTab === 'specs' && (
-                <motion.div key="specs" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
-                  <Glass className="rounded-2xl p-5">
-                    <TechnicalSpecs {...techProps} />
-                  </Glass>
-                </motion.div>
-              )}
-
-              {rightTab === 'docs' && (
-                <motion.div key="docs" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }} className="space-y-6">
-                  {hasEditAccess && vignettes && vignettes.length > 0 && (
-                    <Glass className="rounded-2xl p-5">
-                      <VignetteManager carId={carIdString} vignettes={vignettes} />
-                    </Glass>
-                  )}
-                  {hasEditAccess && (
-                    <Glass className="rounded-2xl p-5">
-                      <TireHotelCard tires={tires} carMileage={car.mileage} carId={carIdString} />
-                    </Glass>
-                  )}
-                  {hasEditAccess && (
-                    <DocumentManager carId={carIdString} documents={docs} />
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        </div>
-      </div>
+          {hasEditAccess && vignettes.length > 0 && (
+            <Glass className="rounded-[1.6rem] p-5 sm:p-6">
+              <VignetteManager carId={carIdString} vignettes={vignettes} />
+            </Glass>
+          )}
+          {hasEditAccess && (
+            <Glass className="rounded-[1.6rem] p-5 sm:p-6">
+              <TireHotelCard tires={tires} carMileage={car.mileage} carId={carIdString} />
+            </Glass>
+          )}
+          {hasEditAccess && <DocumentManager carId={carIdString} documents={docs} />}
+        </aside>
+      </section>
 
       {/* ── TIMELINE LOG HISTORY (Full width at bottom) ── */}
-      <Glass className="rounded-2xl overflow-hidden mt-6">
-        <div className="px-5 py-4 border-b border-slate-100/60 dark:border-white/[0.06] flex flex-col sm:flex-row justify-between sm:items-center gap-4 bg-white/40 dark:bg-white/[0.02]">
+      <Glass className="mt-1 overflow-hidden rounded-[1.7rem]">
+        <div className="flex flex-col justify-between gap-4 border-b border-white/[0.08] bg-white/[0.02] px-4 py-4 sm:flex-row sm:items-center sm:px-5">
           <div>
-            <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-widest flex items-center gap-2">
-              <History className="w-4 h-4 text-slate-400" /> Idővonal
+            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white">
+              <History className="h-4 w-4 text-amber-200" /> Idővonal
             </h3>
-            <p className="text-[9px] text-slate-400 dark:text-slate-500 font-bold mt-0.5">Összes rögzített esemény és szervizmúlt</p>
+            <p className="mt-0.5 text-[9px] font-bold text-white/40">Összes rögzített esemény és szervizmúlt</p>
           </div>
 
           {/* Timeline Filter Pills */}
-          <div className="flex bg-slate-100 dark:bg-white/5 p-1 rounded-xl whitespace-nowrap border border-slate-200/40 dark:border-white/5">
+          <div className="flex whitespace-nowrap rounded-xl border border-white/[0.06] bg-white/[0.04] p-1">
             {[
               { id: 'all', label: 'Összes' },
               { id: 'service', label: 'Szerviz' },
@@ -460,8 +311,8 @@ export default function CarDetailsClient({
                 onClick={() => setLogFilter(f.id as any)}
                 className={`px-3 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all ${
                   logFilter === f.id
-                    ? 'bg-white dark:bg-white/10 text-orange-500 dark:text-white shadow-sm'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-gradient-to-r from-amber-300 to-yellow-600 text-black shadow-sm'
+                    : 'text-white/45 hover:text-white'
                 }`}
               >
                 {f.label}
@@ -470,17 +321,17 @@ export default function CarDetailsClient({
           </div>
         </div>
 
-        <div className="p-5 pr-1 max-h-[500px] overflow-y-auto">
+        <div className="max-h-[560px] overflow-y-auto p-4 pr-1 sm:p-5 sm:pr-1">
           {filteredEventsList.length > 0 ? (
-            <div className="relative border-l-2 border-slate-100 dark:border-white/5 ml-3 space-y-6">
+            <div className="relative ml-3 space-y-5 border-l-2 border-white/[0.08]">
               {filteredEventsList.map((event: any) => (
                 <div key={event.id} className="relative pl-6 group">
-                  <div className={`absolute -left-[9px] top-3.5 w-4 h-4 rounded-full border-4 border-[#F5F5F7] dark:border-[#111114] ${
-                    event.type === 'fuel' ? 'bg-amber-500' :
-                    event.type === 'service' ? 'bg-orange-500' : 'bg-slate-400'
+                  <div className={`absolute -left-[9px] top-3.5 h-4 w-4 rounded-full border-4 border-[#151515] ${
+                    event.type === 'fuel' ? 'bg-amber-300' :
+                    event.type === 'service' ? 'bg-yellow-600' : 'bg-white/35'
                   } shadow-sm`} />
 
-                  <Glass className="rounded-2xl hover:border-orange-400 dark:hover:border-orange-500 transition-colors relative overflow-hidden">
+                  <Glass className="relative overflow-hidden rounded-2xl transition-colors hover:border-amber-300/25">
                     <Link href={hasEditAccess ? `/cars/${carIdString}/events/${event.id}/edit` : '#'} className={`block p-4 ${!hasEditAccess && 'cursor-default'}`}>
                       <div className="flex justify-between items-start mb-2 pr-8">
                         <div>
@@ -523,7 +374,7 @@ export default function CarDetailsClient({
             </div>
           ) : (
             <div className="py-12 text-center flex flex-col items-center justify-center">
-              <div className="w-12 h-12 bg-slate-50 dark:bg-white/5 rounded-2xl flex items-center justify-center mb-3">
+              <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/[0.05]">
                 <AlertCircle className="w-6 h-6 text-slate-400" />
               </div>
               <h4 className="text-slate-900 dark:text-white font-bold text-xs">Nincs esemény</h4>
@@ -543,11 +394,11 @@ export default function CarDetailsClient({
 function CostCard({ total, fuel, service, isElectric }: any) {
   return (
     <Glass className="rounded-2xl p-5 flex flex-col justify-between h-full">
-      <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-widest flex items-center gap-2 mb-4">
-        <Wallet className="w-4 h-4 text-slate-400" />Költségek
+      <h3 className="mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white">
+        <Wallet className="h-4 w-4 text-amber-200" />Költségek
       </h3>
       <div className="flex items-center gap-4 mb-4">
-        <div className="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/30 text-amber-600 dark:text-amber-500 border border-amber-100 dark:border-amber-900/50 flex items-center justify-center shadow-inner">
+        <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-amber-300/15 bg-amber-300/[0.08] text-amber-200 shadow-inner">
           <Banknote className="w-6 h-6" />
         </div>
         <div>
@@ -575,30 +426,10 @@ function CostItem({ label, value, icon }: any) {
   )
 }
 
-function SmartTipsCard({ tips }: { tips: string[] }) {
-  return (
-    <div className="bg-gradient-to-br from-orange-500 to-amber-500 rounded-2xl p-5 shadow-sm text-white relative overflow-hidden group">
-      <div className="absolute top-0 right-0 w-24 h-24 bg-white/10 rounded-full blur-2xl group-hover:scale-150 transition-transform duration-700 pointer-events-none" />
-      <div className="flex items-center gap-2 mb-3 relative z-10">
-        <div className="p-1 rounded-lg bg-yellow-400/20"><Lightbulb className="w-4 h-4 text-yellow-300" /></div>
-        <h3 className="font-bold text-xs uppercase tracking-widest">AI Szerelő Tippek</h3>
-      </div>
-      <div className="space-y-2 relative z-10">
-        {tips.map((tip, i) => (
-          <div key={i} className="flex gap-2.5 items-start text-xs text-orange-100/90 bg-black/10 p-2 rounded-xl border border-white/5">
-            <span className="mt-1.5 w-1.5 h-1.5 bg-yellow-400 rounded-full flex-shrink-0" />
-            <p className="leading-snug">{tip}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
 function RemindersList({ reminders, carId }: any) {
   return (
     <Glass className="rounded-2xl overflow-hidden">
-      <div className="px-5 py-3.5 border-b border-slate-100/60 dark:border-white/[0.06] flex justify-between items-center bg-white/40 dark:bg-white/[0.02]">
+      <div className="flex items-center justify-between border-b border-white/[0.08] bg-white/[0.02] px-4 py-3.5 sm:px-5">
         <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-widest flex items-center gap-2">
           <span className="relative flex h-2 w-2">
             {reminders.length > 0 && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />}
@@ -606,13 +437,13 @@ function RemindersList({ reminders, carId }: any) {
           </span>
           Teendők
         </h3>
-        <Link href={`/cars/${carId}/reminders/new`} className="text-[9px] font-bold uppercase tracking-widest bg-white dark:bg-white/10 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 px-2.5 py-1.5 rounded-lg hover:bg-slate-50 transition-colors shadow-sm flex items-center gap-1"><Plus className="w-3 h-3" /> Új</Link>
+        <Link href={`/cars/${carId}/reminders/new`} className="flex items-center gap-1 rounded-lg border border-amber-300/15 bg-amber-300/[0.07] px-2.5 py-1.5 text-[9px] font-bold uppercase tracking-widest text-amber-100 shadow-sm transition-colors hover:bg-amber-300/[0.12]"><Plus className="h-3 w-3" /> Új</Link>
       </div>
       <div className="divide-y divide-slate-100/60 dark:divide-white/[0.04]">
         {reminders.length > 0 ? (
           reminders.map((rem: any) => (
             <div key={rem.id} className="p-3.5 flex items-center gap-3 hover:bg-black/5 dark:hover:bg-white/[0.01] transition-colors group">
-              <div className="w-11 h-11 bg-orange-500/10 text-orange-400 rounded-xl flex flex-col items-center justify-center border border-orange-500/20 flex-shrink-0">
+              <div className="flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center rounded-xl border border-amber-300/15 bg-amber-300/[0.08] text-amber-200">
                 <span className="text-[8px] font-bold uppercase leading-none mb-0.5">{new Date(rem.due_date).toLocaleString('hu-HU', { month: 'short' }).replace('.', '')}</span>
                 <span className="text-base font-black leading-none">{new Date(rem.due_date).getDate()}</span>
               </div>
@@ -644,8 +475,8 @@ function TechnicalSpecs({ car, avgConsumption, hasEditAccess }: any) {
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center mb-1">
-        <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-widest flex items-center gap-2">
-          <Gauge className="w-4 h-4 text-slate-400" /> Specifikációk
+        <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white">
+          <Gauge className="h-4 w-4 text-amber-200" /> Specifikációk
         </h3>
       </div>
 
@@ -682,8 +513,8 @@ function TechnicalSpecs({ car, avgConsumption, hasEditAccess }: any) {
 function DataPoint({ label, value, mono, capitalize, highlight, className = '' }: any) {
   return (
     <div className={`flex flex-col ${className}`}>
-      <span className="text-[8px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-widest mb-0.5">{label}</span>
-      <span className={`text-xs font-bold ${mono ? 'font-mono text-[10px]' : ''} ${capitalize ? 'capitalize' : ''} ${highlight ? 'text-orange-500 dark:text-orange-400' : 'text-slate-800 dark:text-slate-200'}`}>{value}</span>
+      <span className="mb-0.5 text-[8px] font-bold uppercase tracking-widest text-white/40">{label}</span>
+      <span className={`text-xs font-bold ${mono ? 'font-mono text-[10px]' : ''} ${capitalize ? 'capitalize' : ''} ${highlight ? 'text-amber-200' : 'text-white/85'}`}>{value}</span>
     </div>
   )
 }
@@ -695,7 +526,7 @@ function TireHotelCard({ tires, carMileage, carId }: any) {
         <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-widest flex items-center gap-2">
           <Disc className="w-4 h-4 text-slate-400" /> Gumihotel
         </h3>
-        <Link href={`/cars/${carId}/edit`} className="text-[9px] font-bold uppercase tracking-widest bg-white dark:bg-white/10 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 px-2.5 py-1 hover:bg-slate-50 transition-colors rounded">Kezelés</Link>
+        <Link href={`/cars/${carId}/edit`} className="rounded-lg border border-amber-300/15 bg-amber-300/[0.07] px-2.5 py-1 text-[9px] font-bold uppercase tracking-widest text-amber-100 transition-colors hover:bg-amber-300/[0.12]">Kezelés</Link>
       </div>
       <div className="space-y-2">
         {tires.length > 0 ? (
@@ -703,7 +534,7 @@ function TireHotelCard({ tires, carMileage, carId }: any) {
             let currentDistance = tire.total_distance
             if (tire.is_mounted) currentDistance += (carMileage - (tire.mounted_at_mileage || carMileage))
             return (
-              <div key={tire.id} className={`flex items-center justify-between p-2.5 rounded-xl border ${tire.is_mounted ? 'bg-orange-500/10 border-orange-500/20' : 'bg-slate-900/5 dark:bg-white/5 border-slate-200/40 dark:border-white/5'}`}>
+              <div key={tire.id} className={`flex items-center justify-between rounded-xl border p-2.5 ${tire.is_mounted ? 'border-amber-300/15 bg-amber-300/[0.06]' : 'border-white/[0.06] bg-white/[0.03]'}`}>
                 <div className="flex items-center gap-3">
                   {tire.type === 'winter' ? <Snowflake className="w-4 h-4 text-blue-400" /> : <Sun className="w-4 h-4 text-amber-500" />}
                   <div>
@@ -711,7 +542,7 @@ function TireHotelCard({ tires, carMileage, carId }: any) {
                     <p className="text-[10px] text-slate-400 dark:text-slate-500 font-mono mt-0.5">{currentDistance.toLocaleString()} km</p>
                   </div>
                 </div>
-                {tire.is_mounted && <span className="text-[8px] font-bold uppercase tracking-widest text-orange-400 bg-white dark:bg-orange-500/10 border border-orange-100 dark:border-orange-500/20 px-2 py-0.5 rounded shadow-sm">Aktív</span>}
+                {tire.is_mounted && <span className="rounded border border-amber-300/15 bg-amber-300/[0.08] px-2 py-0.5 text-[8px] font-bold uppercase tracking-widest text-amber-100 shadow-sm">Aktív</span>}
               </div>
             )
           })
@@ -765,22 +596,22 @@ function FuelTrackerCard({ events, isElectric, carMileage }: { events: any[]; is
   const displayHistory = [...history].reverse().slice(0, 4)
 
   const unit = isElectric ? 'kWh' : 'L'
-  const themeColor = isElectric ? 'text-cyan-600 dark:text-cyan-400' : 'text-amber-600 dark:text-amber-400'
-  const lightBg = isElectric ? 'bg-cyan-50 dark:bg-cyan-950/30 border-cyan-100 dark:border-cyan-900/40' : 'bg-amber-50 dark:bg-amber-950/30 border-amber-100 dark:border-amber-900/40'
+  const themeColor = 'text-amber-200'
+  const lightBg = 'border-amber-300/15 bg-amber-300/[0.06]'
 
   return (
     <Glass className="rounded-2xl overflow-hidden flex flex-col h-full">
       <div className="p-5 pb-3">
         <div className="flex justify-between items-start mb-4">
           <div>
-            <h3 className="text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-widest mb-1">
+            <h3 className="mb-1 text-[10px] font-bold uppercase tracking-widest text-white/45">
               Átlagfogyasztás
             </h3>
             <div className="flex items-baseline gap-1">
               <span className={`text-4xl font-bold tracking-tight ${themeColor}`}>
                 {avgCons > 0 ? avgCons.toFixed(1) : '-'}
               </span>
-              <span className="text-slate-400 dark:text-slate-500 font-bold text-xs uppercase tracking-wider pl-1">
+              <span className="pl-1 text-xs font-bold uppercase tracking-wider text-white/40">
                 {unit}/100km
               </span>
             </div>
@@ -797,14 +628,14 @@ function FuelTrackerCard({ events, isElectric, carMileage }: { events: any[]; is
         </div>
       </div>
 
-      <div className="flex-1 bg-slate-50/50 dark:bg-white/[0.02] border-t border-slate-100/60 dark:border-white/[0.06] p-4">
-        <h4 className="text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest mb-3 px-1">Tankolási napló</h4>
+      <div className="flex-1 border-t border-white/[0.08] bg-white/[0.02] p-4">
+        <h4 className="mb-3 px-1 text-[9px] font-bold uppercase tracking-widest text-white/40">Tankolási napló</h4>
         <div className="space-y-2">
           {displayHistory.length > 0 ? displayHistory.map((item, idx) => {
             const isBetter = item.consumption < avgCons
             const diff = Math.abs(item.consumption - avgCons).toFixed(1)
             return (
-              <div key={item.id || idx} className="bg-white/80 dark:bg-white/[0.02] border border-slate-100/60 dark:border-white/5 p-3 rounded-xl flex justify-between items-center shadow-sm">
+              <div key={item.id || idx} className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.02] p-3 shadow-sm">
                 <div className="flex items-center gap-3">
                   <div className={`w-9 h-9 rounded-lg flex flex-col items-center justify-center font-bold text-[9px] border ${lightBg} ${themeColor}`}>
                     <span>{new Date(item.event_date).getMonth() + 1}.</span>

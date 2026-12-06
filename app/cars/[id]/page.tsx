@@ -1,9 +1,9 @@
 import { createClient } from '@/supabase/server'
 import { notFound, redirect } from 'next/navigation'
-import { AuroraBackground, DashboardNav, BottomNav } from '@/components/SharedNavigation'
+import HomeDashboardNav from '@/components/HomeDashboardNav'
+import DashboardBackdrop from '@/components/DashboardBackdrop'
 import { signOut } from '@/app/login/action'
 import CarDetailsClient from './CarDetailsClient'
-import { Eye } from 'lucide-react'
 
 type Car = {
   id: number
@@ -12,7 +12,6 @@ type Car = {
   service_interval_km: number; last_service_mileage: number; fuel_type: string
   color: string | null; vin: string | null
   transmission?: string | null; engine_size?: number | null; power_hp?: number | null
-  is_public_history?: boolean
   user_id: string
   car_shares?: { email: string }[]
 }
@@ -22,10 +21,20 @@ type Props = { params: Promise<{ id: string }> }
 export async function generateMetadata(props: Props) {
   const params = await props.params
   const supabase = await createClient()
-  const { data: car } = await supabase.from('cars').select('make, model').eq('id', params.id).single()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { title: 'Autó Adatlap | DynamicSense', description: 'Saját autó adatlapja.' }
+
+  const { data: car } = await supabase
+    .from('cars')
+    .select('make, model, user_id, car_shares(email)')
+    .eq('id', params.id)
+    .single()
+  const canView = car?.user_id === user.id
+    || car?.car_shares?.some((share: { email: string }) => share.email === user.email)
+
   return {
-    title: car ? `${car.make} ${car.model} | DynamicSense` : 'Autó Adatlap | DynamicSense',
-    description: 'Részletes járműtörténet és adatok.'
+    title: car && canView ? `${car.make} ${car.model} | DynamicSense` : 'Autó Adatlap | DynamicSense',
+    description: car && canView ? 'Részletes járműtörténet és adatok.' : 'Saját autó adatlapja.'
   }
 }
 
@@ -39,7 +48,7 @@ export default async function CarDetailsPage(props: Props) {
   // 🛡️ SECURITY & PERMISSION CHECK
   const { data: carData, error } = await supabase
     .from('cars')
-    .select('*, car_shares(email)')
+    .select('id, make, model, plate, year, mileage, image_url, mot_expiry, insurance_expiry, service_interval_km, last_service_mileage, fuel_type, color, vin, transmission, engine_size, power_hp, user_id, car_shares(email)')
     .eq('id', params.id)
     .single()
 
@@ -50,19 +59,15 @@ export default async function CarDetailsPage(props: Props) {
   const isShared = car.car_shares?.some((share: any) => share.email === user.email)
   const hasEditAccess = isOwner || isShared
 
-  if (!hasEditAccess) {
-    const isPublic = car.is_public_history
-    if (!isPublic) return notFound()
-  }
+  if (!hasEditAccess) return notFound()
 
   // DATA FETCHING
-  const [eventsRes, remindersRes, tiresRes, docsRes, vignettesRes, parkingRes] = await Promise.all([
+  const [eventsRes, remindersRes, tiresRes, docsRes, vignettesRes] = await Promise.all([
     supabase.from('events').select('id, type, title, description, event_date, mileage, cost, car_id, liters').eq('car_id', params.id).order('event_date', { ascending: false }),
     supabase.from('service_reminders').select('id, service_type, due_date, due_mileage, notify_email, notification_sent, note').eq('car_id', params.id).order('due_date', { ascending: true }),
     supabase.from('tires').select('id, brand, size, type, is_mounted, season, tread_depth, purchase_date').eq('car_id', params.id).order('is_mounted', { ascending: false }),
     supabase.from('car_documents').select('id, name, file_url, file_type, created_at, car_id').eq('car_id', params.id).order('created_at', { ascending: false }),
     supabase.from('vignettes').select('id, country, expiry_date, sticker_number').eq('car_id', params.id),
-    supabase.from('parking_sessions').select('id, started_at, location, fee_paid').eq('car_id', params.id).maybeSingle()
   ])
 
   const safeEvents = eventsRes.data || []
@@ -70,35 +75,18 @@ export default async function CarDetailsPage(props: Props) {
   const safeTires = tiresRes.data || []
   const safeDocs = docsRes.data || []
   const safeVignettes = vignettesRes.data || []
-  const activeParking = parkingRes.data || null
 
-  const displayName = user.user_metadata?.full_name || user.user_metadata?.display_name || user.email?.split('@')[0]
+  const displayName = user.user_metadata?.full_name
+    || user.user_metadata?.display_name
+    || user.email?.split('@')[0]
+    || 'Autós'
 
   return (
-    <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#000000] text-slate-900 dark:text-slate-100 font-sans transition-colors duration-700 relative overflow-x-hidden">
-      <AuroraBackground />
+    <div className="dark relative min-h-screen overflow-x-clip bg-[#080808] font-sans text-white">
+      <DashboardBackdrop />
+      <HomeDashboardNav displayName={displayName} signOutAction={signOut} solid />
 
-      {/* Navigation Pill */}
-      <DashboardNav signOutAction={signOut} />
-      <BottomNav />
-
-      {/* Main Page Area */}
-      <main
-        className="relative z-10 max-w-5xl mx-auto px-3 sm:px-4 pb-28 md:pb-10"
-        style={{ paddingTop: 'calc(max(0.75rem, env(safe-area-inset-top)) + 5rem)' }}
-      >
-
-        {/* Read-only view alert */}
-        {!hasEditAccess && (
-          <div className="mb-6">
-            <div className="bg-amber-50/80 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-900/50 rounded-xl p-4 flex items-center gap-3 justify-center text-amber-800 dark:text-amber-400 font-bold text-sm backdrop-blur-md">
-              <Eye className="w-5 h-5 flex-shrink-0" />
-              <span>Nyilvános nézet (Szerkesztési jogosultság nélkül)</span>
-            </div>
-          </div>
-        )}
-
-        {/* Consolidated Client Side Dashboard */}
+      <main className="relative z-10 mx-auto max-w-7xl px-3 pb-32 pt-5 sm:px-6 sm:pb-12 sm:pt-7">
         <CarDetailsClient
           car={car}
           events={safeEvents}
@@ -106,9 +94,7 @@ export default async function CarDetailsPage(props: Props) {
           tires={safeTires}
           docs={safeDocs}
           vignettes={safeVignettes}
-          activeParking={activeParking}
           hasEditAccess={hasEditAccess}
-          signOutAction={signOut}
         />
       </main>
     </div>

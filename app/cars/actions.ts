@@ -255,25 +255,6 @@ export async function deleteCar(formData: FormData) {
   redirect('/')
 }
 
-// --- 5. LÁTHATÓSÁG ---
-export async function toggleCarVisibility(carId: string, isPublic: boolean) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
-  if (!user) return { error: 'Unauthorized' }
-
-  const { error } = await supabase
-    .from('cars')
-    .update({ is_public_history: isPublic })
-    .eq('id', carId)
-    .eq('user_id', user.id)
-
-  if (error) return { error: error.message }
-
-  revalidatePath(`/cars/${carId}`)
-  return { success: true }
-}
-
 export async function scanRegistrationDocument(formData: FormData) {
   const API_KEY = process.env.GOOGLE_API_KEY;
 

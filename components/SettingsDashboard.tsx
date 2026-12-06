@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useRef } from 'react'
 import { useFormStatus } from 'react-dom'
 import { updateProfile, updatePreferences, deleteAccountAction } from '@/app/settings/actions'
 import Image from 'next/image'
@@ -15,7 +15,6 @@ import { useTheme } from 'next-themes'
 import { createBrowserClient } from '@supabase/ssr'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
-import imageCompression from 'browser-image-compression'
 
 // ──────────────────────────────────────────
 // TYPES
@@ -104,7 +103,6 @@ function SectionHeader({ icon, title }: { icon: React.ReactNode; title: string }
 export default function SettingsDashboard({ user, settings }: SettingsDashboardProps) {
   const [activeTab, setActiveTab] = useState<'profile' | 'preferences'>('profile')
   const { theme, setTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [avatarUploading, setAvatarUploading] = useState(false)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(user.user_metadata?.avatar_url || null)
@@ -118,8 +116,6 @@ export default function SettingsDashboard({ user, settings }: SettingsDashboardP
   const fileInputRef = useRef<HTMLInputElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
 
-  useEffect(() => setMounted(true), [])
-
   // Avatar upload
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -127,6 +123,7 @@ export default function SettingsDashboard({ user, settings }: SettingsDashboardP
     setAvatarUploading(true)
     setAvatarPreview(URL.createObjectURL(file))
     try {
+      const imageCompression = (await import('browser-image-compression')).default
       const compressed = await imageCompression(file, { maxSizeMB: 0.2, maxWidthOrHeight: 500, useWebWorker: true, fileType: 'image/jpeg' })
       const fileName = `${user.id}-${Date.now()}.jpg`
       const { error } = await supabase.storage.from('avatars').upload(fileName, compressed, { upsert: true })
@@ -140,8 +137,6 @@ export default function SettingsDashboard({ user, settings }: SettingsDashboardP
       setAvatarUploading(false)
     }
   }
-
-  if (!mounted) return null
 
   const tabs = [
     { id: 'profile', label: 'Profil', icon: <User className="w-4 h-4" /> },
