@@ -42,9 +42,8 @@ const formatNumber = (val: number) =>
 function Glass({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
     <div className={`
-      bg-white/60 dark:bg-white/[0.04]
-      border border-white/70 dark:border-white/[0.08]
-      backdrop-blur-xl shadow-sm
+      border border-white/10 bg-[#151515]/80
+      backdrop-blur-2xl shadow-[0_14px_44px_rgba(0,0,0,0.42)]
       ${className}
     `}>
       {children}
@@ -202,8 +201,8 @@ export default function CostAnalyticsDashboard({ events, cars }: { events: any[]
       <Glass className="rounded-2xl p-4 flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4">
         {/* Title */}
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-indigo-50 dark:bg-indigo-500/20 rounded-xl flex items-center justify-center border border-indigo-100 dark:border-indigo-500/30 flex-shrink-0">
-            <Activity className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+          <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-amber-300/15 bg-amber-300/[0.08]">
+            <Activity className="h-5 w-5 text-amber-200" />
           </div>
           <div>
             <h2 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider leading-none">
@@ -223,10 +222,8 @@ export default function CostAnalyticsDashboard({ events, cars }: { events: any[]
               value={selectedCar}
               onChange={(e) => setSelectedCar(e.target.value)}
               className="w-full pl-3 pr-8 py-2 rounded-xl text-xs font-bold uppercase tracking-wider outline-none appearance-none cursor-pointer transition-colors
-                bg-white/80 dark:bg-white/5
-                border border-slate-200 dark:border-white/10
-                text-slate-700 dark:text-slate-200
-                focus:border-indigo-400 dark:focus:border-indigo-500"
+                border border-white/10 bg-black/30 text-white/80
+                focus:border-amber-300/50"
             >
               <option value="all">Összes Autó</option>
               {cars.map(c => <option key={c.id} value={c.id}>{c.plate} ({c.make})</option>)}
@@ -235,15 +232,15 @@ export default function CostAnalyticsDashboard({ events, cars }: { events: any[]
           </div>
 
           {/* Timeframe selector */}
-          <div className="flex bg-slate-100 dark:bg-white/5 p-1 rounded-xl border border-slate-200/40 dark:border-white/5 whitespace-nowrap">
+          <div className="flex whitespace-nowrap rounded-xl border border-white/[0.06] bg-white/[0.04] p-1">
             {[{ id: '30_days', label: '30 nap' }, { id: 'year', label: '1 év' }, { id: 'all', label: 'Mind' }].map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setTimeRange(tab.id as TimeRange)}
                 className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${
                   timeRange === tab.id
-                    ? 'bg-white dark:bg-white/10 text-indigo-600 dark:text-white shadow-sm'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    ? 'bg-gradient-to-r from-amber-300 to-yellow-600 text-black shadow-sm'
+                    : 'text-white/45 hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -256,8 +253,8 @@ export default function CostAnalyticsDashboard({ events, cars }: { events: any[]
             onClick={handleExport}
             disabled={isExporting}
             className="flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-widest transition-all active:scale-95 disabled:opacity-50
-              bg-slate-900 dark:bg-white text-white dark:text-slate-900
-              hover:bg-slate-800 dark:hover:bg-slate-100"
+              bg-gradient-to-r from-amber-300 to-yellow-600 text-black shadow-lg shadow-amber-500/10
+              hover:brightness-110"
           >
             {isExporting ? 'Export...' : <><Download className="w-3.5 h-3.5" /> CSV</>}
           </button>
@@ -270,8 +267,8 @@ export default function CostAnalyticsDashboard({ events, cars }: { events: any[]
         {/* 1. Cost summary */}
         <Glass className="rounded-2xl p-5 relative overflow-hidden group">
           <div className="flex justify-between items-start mb-3">
-            <span className="bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase tracking-wider">Kiadások</span>
-            <Wallet className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:text-indigo-500 transition-colors" />
+            <span className="rounded-lg border border-amber-300/15 bg-amber-300/[0.08] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-200">Kiadások</span>
+            <Wallet className="h-4 w-4 text-white/25 transition-colors group-hover:text-amber-200" />
           </div>
           <h3 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
             {formatNumber(analytics.totalCost)} <span className="text-xs font-normal text-slate-400">Ft</span>
@@ -304,8 +301,8 @@ export default function CostAnalyticsDashboard({ events, cars }: { events: any[]
         {/* 3. Fuel Volume */}
         <Glass className="rounded-2xl p-5 relative overflow-hidden group">
           <div className="flex justify-between items-start mb-3">
-            <span className="bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 px-2 py-0.5 rounded-lg text-[9px] font-bold uppercase tracking-wider">Fogyasztás</span>
-            <Fuel className="w-4 h-4 text-slate-300 dark:text-slate-600 group-hover:text-blue-500 transition-colors" />
+            <span className="rounded-lg border border-amber-300/15 bg-amber-300/[0.08] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-200">Fogyasztás</span>
+            <Fuel className="h-4 w-4 text-white/25 transition-colors group-hover:text-amber-200" />
           </div>
           <h3 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
             {analytics.avgConsumption > 0 ? analytics.avgConsumption.toFixed(1) : '-'} <span className="text-xs font-normal text-slate-400">L/100 km</span>
@@ -351,7 +348,7 @@ export default function CostAnalyticsDashboard({ events, cars }: { events: any[]
             </div>
 
             <div className="flex gap-4 text-[9px] font-bold uppercase tracking-wider text-slate-500">
-              <div className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 bg-indigo-500 rounded-sm" /> Költés</div>
+              <div className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-amber-300" /> Költés</div>
               <div className="flex items-center gap-1.5"><span className="w-2.5 h-0.5 bg-rose-500 rounded-full" /> Hatékonyság</div>
             </div>
           </div>
@@ -364,8 +361,8 @@ export default function CostAnalyticsDashboard({ events, cars }: { events: any[]
                 <ComposedChart data={analytics.chartData} margin={{ top: 10, right: -5, left: -20, bottom: 0 }}>
                   <defs>
                     <linearGradient id="colorBar" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.4}/>
-                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0.0}/>
+                      <stop offset="5%" stopColor="#fbbf24" stopOpacity={0.4}/>
+                      <stop offset="95%" stopColor="#fbbf24" stopOpacity={0.0}/>
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.06} stroke="currentColor" />
@@ -380,7 +377,7 @@ export default function CostAnalyticsDashboard({ events, cars }: { events: any[]
                   <YAxis yAxisId="left" hide />
                   <YAxis yAxisId="right" orientation="right" hide />
                   <Tooltip content={<CustomTooltip />} cursor={{ fill: 'currentColor', opacity: 0.03 }} />
-                  <Bar yAxisId="left" dataKey="total" fill="url(#colorBar)" stroke="#6366f1" strokeWidth={1} radius={[4, 4, 0, 0]} barSize={20} />
+                  <Bar yAxisId="left" dataKey="total" fill="url(#colorBar)" stroke="#fbbf24" strokeWidth={1} radius={[4, 4, 0, 0]} barSize={20} />
                   <Line yAxisId="right" type="monotone" dataKey="efficiency" stroke="#f43f5e" strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
                 </ComposedChart>
               </ResponsiveContainer>
@@ -434,14 +431,14 @@ export default function CostAnalyticsDashboard({ events, cars }: { events: any[]
           </Glass>
 
           {/* AI tip summary */}
-          <div className="rounded-2xl p-5 bg-gradient-to-br from-indigo-500/10 to-purple-600/10 border border-indigo-500/20 dark:border-indigo-500/20 backdrop-blur-xl relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-indigo-500/10 rounded-full blur-2xl -mr-8 -mt-8 pointer-events-none" />
+          <div className="relative overflow-hidden rounded-2xl border border-amber-300/15 bg-gradient-to-br from-amber-300/[0.12] to-yellow-600/[0.04] p-5 backdrop-blur-2xl">
+            <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-amber-300/10 blur-2xl" />
             <div className="relative z-10">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 text-[8px] font-bold uppercase tracking-widest mb-3">
+              <span className="mb-3 inline-flex items-center gap-1 rounded-full border border-amber-300/15 bg-amber-300/[0.08] px-2.5 py-0.5 text-[8px] font-bold uppercase tracking-widest text-amber-200">
                 <Zap className="w-3.5 h-3.5 fill-current" /> AI Insights
               </span>
               <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                A flotta legnagyobb költségforrása a(z) <span className="font-bold text-indigo-600 dark:text-indigo-400">{analytics.topCategory?.name || 'Egyéb'}</span>, ami a teljes büdzsé <span className="font-bold">{analytics.topCategory ? ((analytics.topCategory.value / analytics.totalCost) * 100).toFixed(0) : 0}%-át</span> teszi ki.
+                A flotta legnagyobb költségforrása a(z) <span className="font-bold text-amber-200">{analytics.topCategory?.name || 'Egyéb'}</span>, ami a teljes büdzsé <span className="font-bold">{analytics.topCategory ? ((analytics.topCategory.value / analytics.totalCost) * 100).toFixed(0) : 0}%-át</span> teszi ki.
               </p>
             </div>
           </div>
@@ -458,7 +455,7 @@ export default function CostAnalyticsDashboard({ events, cars }: { events: any[]
           <button
             onClick={handleExport}
             className="text-[10px] font-bold uppercase tracking-widest px-3 py-1.5 rounded-xl transition-all
-              text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/50 hover:scale-105"
+              border border-amber-300/15 bg-amber-300/[0.08] text-amber-200 hover:scale-105"
           >
             Exportálás
           </button>
@@ -532,7 +529,7 @@ function CustomTooltip({ active, payload, label }: any) {
     const eff = payload.find((p: any) => p.dataKey === 'efficiency')
 
     return (
-      <div className="bg-white/95 dark:bg-slate-950/95 backdrop-blur-md p-3.5 rounded-xl shadow-xl border border-slate-200 dark:border-white/10 text-[10px] min-w-[150px]">
+      <div className="min-w-[150px] rounded-xl border border-white/10 bg-[#101010]/95 p-3.5 text-[10px] shadow-xl backdrop-blur-md">
         <p className="font-bold text-slate-400 uppercase tracking-widest mb-2 border-b border-slate-100 dark:border-white/5 pb-1">{label}</p>
         <div className="space-y-1.5 font-bold">
           <div className="flex items-center justify-between gap-4">

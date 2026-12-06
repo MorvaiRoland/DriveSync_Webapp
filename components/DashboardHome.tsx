@@ -20,10 +20,10 @@ import {
 import { MOBILE_CARD_SIZES } from '@/utils/imageOptimization'
 import QuickMileageForm from '@/components/QuickMileageForm'
 import HomeDashboardNav from '@/components/HomeDashboardNav'
+import DashboardBackdrop from '@/components/DashboardBackdrop'
 import OnboardingTour from '@/components/OnboardingTour'
 import {
   ChangelogModal,
-  AiMechanic,
   FuelWidget,
 } from '@/components/DashboardLazyComponents'
 
@@ -80,16 +80,6 @@ function GlassPanel({
       className={`rounded-[1.75rem] border border-white/10 bg-[#151515]/80 shadow-[0_14px_44px_rgba(0,0,0,0.42)] backdrop-blur-2xl ${className}`}
     >
       {children}
-    </div>
-  )
-}
-
-function DashboardBackdrop() {
-  return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden">
-      <div className="absolute -left-40 -top-32 h-[28rem] w-[28rem] rounded-full bg-amber-400/[0.08] blur-[100px]" />
-      <div className="absolute -right-40 top-[18rem] h-[32rem] w-[32rem] rounded-full bg-yellow-600/[0.06] blur-[110px]" />
-      <div className="absolute bottom-[-18rem] left-[28%] h-[30rem] w-[30rem] rounded-full bg-amber-200/[0.05] blur-[110px]" />
     </div>
   )
 }
@@ -367,7 +357,6 @@ export function DashboardHome({
     <div className="dark relative min-h-screen overflow-x-clip bg-[#080808] font-sans text-white transition-colors duration-500">
       <DashboardBackdrop />
       {showTour && <OnboardingTour />}
-      <AiMechanic />
       {myCars.length > 0 && <ChangelogModal />}
       <HomeDashboardNav displayName={displayName} signOutAction={signOutAction} />
 
