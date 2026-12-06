@@ -143,7 +143,7 @@ export default function CarDetailsClient({
   if (smartTips.length === 0) smartTips.push('Minden rendszer rendben. Biztonságos utat!')
 
   const healthProps = { car, oilLife, kmSinceService, serviceIntervalKm, kmRemaining, motStatus, insuranceStatus }
-  const techProps = { car, avgConsumption }
+  const techProps = { car, avgConsumption, hasEditAccess }
   const costProps = { total: totalCost, fuel: fuelCost, service: serviceCost, isElectric }
 
   // Filtered log
@@ -676,7 +676,7 @@ function RemindersList({ reminders, carId }: any) {
   )
 }
 
-function TechnicalSpecs({ car, avgConsumption }: any) {
+function TechnicalSpecs({ car, avgConsumption, hasEditAccess }: any) {
   const formatDate = (dateString: string | null) => {
     if (!dateString) return '-'
     return new Date(dateString).toLocaleDateString('hu-HU', { year: 'numeric', month: 'long', day: 'numeric' })

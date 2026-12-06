@@ -140,21 +140,16 @@ const nextConfig = {
       'recharts',
     ],
     
-    // Dinamikus bundle splitting
-    dynamicIO: true,
-    
     serverActions: {
       bodySizeLimit: '10mb',
       allowedOrigins: ['*'],
     },
-
-    // TypeScript teljesítményi fejlesztések
-    parallelServerBuildTraces: true,
-    parallelServerCompiles: true,
   },
 
   // 🎯 WEBPACK OPTIMALIZÁCIÓ
   webpack: (config, { isServer }) => {
+    if (isServer) return config;
+
     config.optimization = {
       ...config.optimization,
       minimize: true,
