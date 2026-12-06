@@ -6,9 +6,9 @@ import { updateProfile, updatePreferences, deleteAccountAction } from '@/app/set
 import Image from 'next/image'
 import Link from 'next/link'
 import {
-  User, Bell, CreditCard, Loader2, LogOut, Moon, Sun,
+  User, Bell, Loader2, LogOut, Moon, Sun,
   CheckCircle, Camera, AlertTriangle, Trash2,
-  ShieldCheck, Zap, Sparkles, Smartphone, Crown,
+  ShieldCheck, Smartphone,
   ArrowLeft, X, Settings
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
@@ -22,10 +22,7 @@ import imageCompression from 'browser-image-compression'
 // ──────────────────────────────────────────
 interface SettingsDashboardProps {
   user: any
-  meta: any
   settings: any
-  subscription: any
-  earlyAccessConfig: any
 }
 
 // ──────────────────────────────────────────
@@ -105,13 +102,10 @@ function SectionHeader({ icon, title }: { icon: React.ReactNode; title: string }
 // ──────────────────────────────────────────
 // MAIN COMPONENT
 // ──────────────────────────────────────────
-export default function SettingsDashboard({
-  user, settings, subscription, earlyAccessConfig
-}: SettingsDashboardProps) {
-  const [activeTab, setActiveTab] = useState<'profile' | 'preferences' | 'billing'>('profile')
+export default function SettingsDashboard({ user, settings }: SettingsDashboardProps) {
+  const [activeTab, setActiveTab] = useState<'profile' | 'preferences'>('profile')
   const { theme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
-  const [loadingPortal, setLoadingPortal] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [avatarUploading, setAvatarUploading] = useState(false)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(user.user_metadata?.avatar_url || null)
@@ -148,38 +142,11 @@ export default function SettingsDashboard({
     }
   }
 
-  const manageSubscription = async () => {
-    setLoadingPortal(true)
-    try {
-      const res = await fetch('/api/stripe/portal', { method: 'POST' })
-      const data = await res.json()
-      if (data.url) window.location.href = data.url
-    } finally {
-      setLoadingPortal(false)
-    }
-  }
-
-  // Plan display
-  const dbPlan = subscription?.plan_type
-  let planLabel = 'Starter (Ingyenes)'
-  let planColor = 'text-slate-500 dark:text-slate-400'
-  let planBg = 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10'
-  let planIcon = <User className="w-6 h-6" />
-
-  if (dbPlan === 'lifetime') {
-    planLabel = 'Founder Edition (Örökös)'; planColor = 'text-amber-500'; planBg = 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-900/40'; planIcon = <Crown className="w-6 h-6 fill-current text-amber-500" />
-  } else if (dbPlan === 'pro') {
-    planLabel = 'Pro Előfizetés'; planColor = 'text-orange-500'; planBg = 'bg-orange-500/10 border-orange-500/30'; planIcon = <Zap className="w-6 h-6 fill-current text-orange-500" />
-  } else if (earlyAccessConfig?.early_access_pro) {
-    planLabel = 'Early Access Pro'; planColor = 'text-orange-500'; planBg = 'bg-orange-500/10 border-orange-500/30'; planIcon = <Sparkles className="w-6 h-6 fill-current text-orange-500" />
-  }
-
   if (!mounted) return null
 
   const tabs = [
     { id: 'profile', label: 'Profil', icon: <User className="w-4 h-4" /> },
     { id: 'preferences', label: 'Rendszer', icon: <Settings className="w-4 h-4" /> },
-    { id: 'billing', label: 'Előfizetés', icon: <CreditCard className="w-4 h-4" /> },
   ]
 
   return (
@@ -201,7 +168,7 @@ export default function SettingsDashboard({
               <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
                 {user.user_metadata?.full_name || user.email?.split('@')[0]}
               </p>
-              <p className={`text-[10px] font-bold truncate ${planColor}`}>{planLabel}</p>
+              <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400 truncate">Fiókbeállítások</p>
             </div>
           </div>
 
@@ -432,92 +399,6 @@ export default function SettingsDashboard({
           </motion.div>
         )}
 
-        {/* ─── 3. ELŐFIZETÉS ─── */}
-        {activeTab === 'billing' && (
-          <motion.div key="billing" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-4">
-
-            {/* Current plan */}
-            <Glass className={`rounded-2xl p-6 border-2 ${planBg}`}>
-              <div className="flex items-start justify-between gap-4 mb-6">
-                <div>
-                  <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest bg-white/60 dark:bg-white/10 text-slate-500 dark:text-slate-400 px-3 py-1 rounded-full border border-white/60 dark:border-white/10 mb-3">
-                    Aktuális tagság
-                  </div>
-                  <h2 className={`text-2xl font-bold tracking-tight ${planColor}`}>{planLabel}</h2>
-                  {subscription?.current_period_end && (
-                    <p className="text-xs text-slate-400 dark:text-slate-500 mt-1 font-mono">
-                      Megújulás: {new Date(subscription.current_period_end).toLocaleDateString('hu-HU')}
-                    </p>
-                  )}
-                </div>
-                <div className={`w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 border ${planBg}`}>
-                  {planIcon}
-                </div>
-              </div>
-
-              <button
-                onClick={manageSubscription}
-                disabled={loadingPortal}
-                className="btn-primary w-full py-3 disabled:opacity-50"
-              >
-                {loadingPortal ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
-                Számlázási adatok kezelése
-              </button>
-              <p className="text-center text-[10px] text-slate-400 dark:text-slate-500 mt-3">
-                Stripe biztonságos felületére irányítunk
-              </p>
-            </Glass>
-
-            {/* Upgrade CTA (only on free) */}
-            {!dbPlan && (
-              <Glass className="rounded-2xl p-6 relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-40 h-40 bg-orange-500/10 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none" />
-                <div className="relative z-10">
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="w-10 h-10 rounded-2xl bg-orange-500/10 border border-orange-500/20 flex items-center justify-center">
-                      <Zap className="w-5 h-5 text-orange-400 fill-current" />
-                    </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-slate-900 dark:text-white">Váltás Pro-ra</h3>
-                      <p className="text-xs text-slate-400 dark:text-slate-500">Több autó és AI Szerelő</p>
-                    </div>
-                  </div>
-                  <Link
-                    href="/pricing"
-                    className="btn-primary block w-full text-center py-3"
-                  >
-                    Csomagok megtekintése
-                  </Link>
-                </div>
-              </Glass>
-            )}
-
-            {/* Features list */}
-            <Glass className="rounded-2xl overflow-hidden">
-              <div className="px-5 py-4 border-b border-slate-100/60 dark:border-white/[0.06]">
-                <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-widest">Funkciók</h3>
-              </div>
-              <div className="divide-y divide-slate-100/60 dark:divide-white/[0.04]">
-                {[
-                  { feature: 'Garázs', value: dbPlan === 'pro' || dbPlan === 'lifetime' ? 'Korlátlan' : '1 autó', ok: true },
-                  { feature: 'AI Szerelő', value: dbPlan === 'pro' || dbPlan === 'lifetime' ? 'Aktív' : 'Nem elérhető', ok: !!dbPlan },
-                  { feature: 'Úttervező', value: dbPlan === 'lifetime' ? 'Aktív' : 'Nem elérhető', ok: dbPlan === 'lifetime' },
-                ].map((row) => (
-                  <div key={row.feature} className="px-5 py-3 flex items-center justify-between">
-                    <span className="text-xs font-medium text-slate-600 dark:text-slate-300">{row.feature}</span>
-                    <span className={`text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full border ${
-                      row.ok
-                        ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-900/50'
-                        : 'bg-slate-50 dark:bg-white/5 text-slate-400 dark:text-slate-500 border-slate-200 dark:border-white/10'
-                    }`}>
-                      {row.value}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </Glass>
-          </motion.div>
-        )}
       </main>
 
       {/* ── DELETE MODAL ── */}

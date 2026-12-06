@@ -2,7 +2,6 @@ import { createClient } from '@/supabase/server'
 import { signOut } from '@/app/login/action'
 import { redirect } from 'next/navigation'
 import CostAnalyticsDashboard from '@/components/CostAnalyticsDashboard'
-import { getSubscriptionStatus } from '@/utils/subscription'
 import { AuroraBackground, DashboardNav, BottomNav } from '@/components/SharedNavigation'
 import { Wallet, TrendingUp, Car, AlertCircle, ArrowUpRight, CalendarRange, ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
@@ -39,10 +38,9 @@ export default async function CostAnalyticsPage() {
   if (!user) return redirect('/login')
 
   // Get data
-  const [carsRes, eventsRes, subscriptionResult] = await Promise.all([
+  const [carsRes, eventsRes] = await Promise.all([
     supabase.from('cars').select('id, make, model, plate, mileage, status, fuel_type').eq('user_id', user.id).eq('status', 'active'),
-    supabase.from('events').select('id, type, cost, event_date, mileage, car_id, title').eq('user_id', user.id).order('event_date', { ascending: false }),
-    getSubscriptionStatus(supabase, user.id)
+    supabase.from('events').select('id, type, cost, event_date, mileage, car_id, title').eq('user_id', user.id).order('event_date', { ascending: false })
   ])
 
   const cars = carsRes.data || []
@@ -50,7 +48,6 @@ export default async function CostAnalyticsPage() {
 
   if (cars.length === 0) return redirect('/')
 
-  const { plan, isTrial } = subscriptionResult
   // Server stats calculation
   const currentYear = new Date().getFullYear()
   const currentMonth = new Date().getMonth()
@@ -74,14 +71,12 @@ export default async function CostAnalyticsPage() {
   const mostExpensiveCarId = Object.keys(spendByCar).reduce((a, b) => spendByCar[a] > spendByCar[b] ? a : b, Object.keys(spendByCar)[0])
   const expensiveCar = cars.find(c => c.id.toString() === mostExpensiveCarId)
 
-  const displayName = user.user_metadata?.full_name || user.user_metadata?.display_name || user.email?.split('@')[0]
-
   return (
     <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#000000] text-slate-900 dark:text-slate-100 font-sans transition-colors duration-700 relative overflow-x-hidden">
       <AuroraBackground />
 
       {/* Navigation */}
-      <DashboardNav userName={displayName} plan={plan} isTrial={isTrial} signOutAction={signOut} />
+      <DashboardNav signOutAction={signOut} />
       <BottomNav />
 
       {/* Main Container */}

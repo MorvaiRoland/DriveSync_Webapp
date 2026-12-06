@@ -2,7 +2,6 @@ import { createClient } from '@/supabase/server'
 import { signOut } from '@/app/login/action'
 import { redirect } from 'next/navigation'
 import SettingsDashboard from '@/components/SettingsDashboard'
-import { getSubscriptionStatus } from '@/utils/subscription'
 import { AuroraBackground, DashboardNav, BottomNav } from '@/components/SharedNavigation'
 import { AlertCircle, CheckCircle2 } from 'lucide-react'
 import Link from 'next/link'
@@ -26,39 +25,17 @@ export default async function SettingsPage({ searchParams }: PageProps) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return redirect('/login')
 
-  // Get subscription status
-  const subscriptionResult = await getSubscriptionStatus(supabase, user.id)
-  const { plan, isTrial } = subscriptionResult
-  // Get raw subscription data for invoice portal
-  const { data: subscription } = await supabase
-    .from('subscriptions')
-    .select('plan_type, status, current_period_end')
-    .eq('user_id', user.id)
-    .maybeSingle()
-
-  // Get Early Access Config
-  const { data: configData } = await supabase
-    .from('app_config')
-    .select('value')
-    .eq('key', 'early_access')
-    .maybeSingle()
-  
-  const earlyAccessConfig = configData?.value || { enabled: false }
-
-  const meta = user.user_metadata || {}
-  const settings = meta.settings || { notify_email: true, notify_push: false, theme: 'system' }
+  const settings = user.user_metadata?.settings || { notify_email: true, notify_push: false, theme: 'system' }
   
   const message = sParams.success || sParams.error
   const isError = !!sParams.error
-
-  const displayName = user.user_metadata?.full_name || user.user_metadata?.display_name || user.email?.split('@')[0]
 
   return (
     <div className="min-h-screen bg-[#F5F5F7] dark:bg-[#09090C] text-slate-900 dark:text-white font-sans transition-colors duration-700 relative overflow-x-hidden">
       <AuroraBackground />
 
       {/* Navigation */}
-      <DashboardNav userName={displayName} plan={plan} isTrial={isTrial} signOutAction={signOut} />
+      <DashboardNav signOutAction={signOut} />
       <BottomNav />
 
       {/* Main Container */}
@@ -100,10 +77,7 @@ export default async function SettingsPage({ searchParams }: PageProps) {
         <div className="relative">
           <SettingsDashboard 
             user={user} 
-            meta={meta} 
             settings={settings} 
-            subscription={subscription}
-            earlyAccessConfig={earlyAccessConfig}
           />
         </div>
 

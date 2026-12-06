@@ -8,7 +8,7 @@ interface Car {
   id: string | number
   make: string
   model: string
-  mileage: number
+  mileage?: number | null
 }
 
 export default function QuickMileageForm({ cars, latestCarId }: { cars: Car[], latestCarId: string | null }) {
@@ -25,8 +25,8 @@ export default function QuickMileageForm({ cars, latestCarId }: { cars: Car[], l
     setSuccess(null)
     setLoading(true)
     const newMileage = parseInt(formData.get('current_mileage') as string)
-    if (selectedCar && newMileage < selectedCar.mileage) {
-      setError(`A km nem lehet kevesebb, mint a jelenlegi (${selectedCar.mileage.toLocaleString()} km)!`)
+    if (selectedCar && newMileage < (selectedCar.mileage ?? 0)) {
+      setError(`A km nem lehet kevesebb, mint a jelenlegi (${(selectedCar.mileage ?? 0).toLocaleString()} km)!`)
       setLoading(false)
       return
     }
@@ -42,20 +42,17 @@ export default function QuickMileageForm({ cars, latestCarId }: { cars: Car[], l
   }
 
   return (
-    <div className="relative overflow-hidden rounded-2xl
-      bg-white/60 dark:bg-white/5
-      border border-white/60 dark:border-white/10
-      backdrop-blur-xl shadow-sm p-5">
+    <div className="relative h-full overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#151515]/80 p-5 shadow-[0_14px_44px_rgba(0,0,0,0.42)] backdrop-blur-2xl">
 
       {/* Header */}
       <div className="flex items-center gap-3 mb-4">
-        <div className="w-10 h-10 bg-amber-50 dark:bg-amber-500/20 rounded-xl flex items-center justify-center border border-amber-100 dark:border-amber-500/30 flex-shrink-0">
-          <Gauge className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-amber-300/15 bg-amber-300/10">
+          <Gauge className="h-5 w-5 text-amber-200" />
         </div>
         <div>
-          <h3 className="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-widest">Gyors Km Rögzítés</h3>
-          <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
-            {selectedCar ? `Jelenlegi: ${selectedCar.mileage.toLocaleString()} km` : 'Válassz autót'}
+          <h3 className="text-sm font-semibold text-white">Kilométeróra rögzítése</h3>
+          <p className="mt-0.5 text-xs text-white/40">
+            {selectedCar ? `Jelenlegi: ${(selectedCar.mileage ?? 0).toLocaleString()} km` : 'Válassz autót'}
           </p>
         </div>
       </div>
@@ -72,10 +69,10 @@ export default function QuickMileageForm({ cars, latestCarId }: { cars: Car[], l
               bg-white/80 dark:bg-white/5
               border border-slate-200 dark:border-white/10
               text-slate-900 dark:text-white
-              focus:border-indigo-400 dark:focus:border-indigo-500"
+              focus:border-amber-300"
           >
             {cars.map((car) => (
-              <option key={car.id} value={car.id} className="bg-white dark:bg-slate-900">
+              <option key={car.id} value={car.id} className="bg-[#111111] text-white">
                 {car.make} {car.model}
               </option>
             ))}
@@ -94,22 +91,19 @@ export default function QuickMileageForm({ cars, latestCarId }: { cars: Car[], l
             required
             className={`w-full sm:w-32 pl-3 pr-8 py-2.5 rounded-xl text-sm font-bold font-mono outline-none transition-colors
               bg-white/80 dark:bg-white/5
-              text-slate-900 dark:text-white
-              placeholder:text-slate-400 dark:placeholder:text-slate-600
-              ${error ? 'border-red-400 dark:border-red-500' : 'border-slate-200 dark:border-white/10 focus:border-indigo-400 dark:focus:border-indigo-500'}
+              text-white
+              placeholder:text-white/30
+              ${error ? 'border-red-400 dark:border-red-500' : 'border-white/10 focus:border-amber-300'}
               border`}
           />
-          <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] font-bold text-slate-400 uppercase">KM</span>
+          <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] font-bold uppercase text-white/35">KM</span>
         </div>
 
         {/* Submit */}
         <button
           type="submit"
           disabled={loading}
-          className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition-all active:scale-95 disabled:opacity-50 flex-shrink-0
-            bg-slate-900 dark:bg-white
-            text-white dark:text-slate-900
-            hover:bg-slate-800 dark:hover:bg-slate-100"
+          className="flex flex-shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-300 to-yellow-600 px-5 py-2.5 text-sm font-semibold text-black shadow-md shadow-amber-500/15 transition-all hover:brightness-110 active:scale-95 disabled:opacity-50"
         >
           {loading
             ? <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />

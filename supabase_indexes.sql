@@ -12,8 +12,5 @@ CREATE INDEX IF NOT EXISTS idx_events_car_id ON public.events (car_id);
 CREATE INDEX IF NOT EXISTS idx_service_reminders_car_id ON public.service_reminders (car_id);
 CREATE INDEX IF NOT EXISTS idx_service_reminders_user_id ON public.service_reminders (user_id);
 
--- Előfizetések gyorsítása
-CREATE INDEX IF NOT EXISTS idx_subscriptions_user_id ON public.subscriptions (user_id);
-
 -- Extra: Dátum alapú keresés gyorsítása az eseményeknél (Timeline query-k)
 CREATE INDEX IF NOT EXISTS idx_events_event_date ON public.events (event_date DESC);

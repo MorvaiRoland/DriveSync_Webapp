@@ -5,7 +5,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import {
-  Gauge, Crown, Settings, LogOut, CarFront, BarChart3
+  Gauge, Settings, LogOut, CarFront, BarChart3
 } from 'lucide-react'
 
 // ──────────────────────────────────────────
@@ -55,14 +55,11 @@ function NavLink({ href, icon, label, locked }: { href: string; icon: React.Reac
 // DASHBOARD NAV – Carbon Noir floating bar
 // ──────────────────────────────────────────
 interface DashboardNavProps {
-  userName: string
-  plan: string
-  isTrial: boolean
   isDealer?: boolean
   signOutAction: () => Promise<void>
 }
 
-export function DashboardNav({ userName, plan, isTrial, isDealer, signOutAction }: DashboardNavProps) {
+export function DashboardNav({ isDealer, signOutAction }: DashboardNavProps) {
   const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
@@ -70,8 +67,6 @@ export function DashboardNav({ userName, plan, isTrial, isDealer, signOutAction 
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
-
-  const planLabel = plan === 'lifetime' ? 'Lifetime' : isTrial ? 'Early Access' : plan === 'free' ? 'Starter' : 'Pro'
 
   return (
     <nav
@@ -106,17 +101,6 @@ export function DashboardNav({ userName, plan, isTrial, isDealer, signOutAction 
 
         {/* Right */}
         <div className="flex items-center gap-1.5 ml-auto flex-shrink-0">
-          {/* Plan badge */}
-          <Link href="/pricing" className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-widest border transition-all ${
-            plan === 'lifetime'
-              ? 'bg-orange-500/15 text-orange-400 border-orange-500/30'
-              : plan !== 'free'
-              ? 'bg-orange-500/10 text-orange-400 border-orange-500/20'
-              : 'bg-white/5 text-white/40 border-white/10 hover:bg-white/10'
-          }`}>
-            {plan === 'lifetime' ? <><Crown className="w-3 h-3" />{planLabel}</> : planLabel}
-          </Link>
-
           <Link href="/settings" className="p-2 rounded-xl text-white/40 hover:text-orange-400 hover:bg-orange-500/10 transition-all">
             <Settings className="w-4 h-4" />
           </Link>

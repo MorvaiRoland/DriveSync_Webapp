@@ -185,7 +185,7 @@ const nextConfig = {
           },
           // Animation libraries
           animations: {
-            test: /[\\/]node_modules[\\/](framer-motion|react-confetti|canvas-confetti)[\\/]/,
+            test: /[\\/]node_modules[\\/]framer-motion[\\/]/,
             name: 'animations',
             priority: 70,
             reuseExistingChunk: true,

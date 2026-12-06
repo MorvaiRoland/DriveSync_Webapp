@@ -44,7 +44,6 @@ interface ToastState {
 interface EventFormClientProps {
   car: Car
   serviceTypes: ServiceType[]
-  isPro: boolean
 }
 
 const getLocalToday = () => {
@@ -68,7 +67,7 @@ function Glass({ children, className = '' }: { children: React.ReactNode; classN
   )
 }
 
-export default function EventFormClient({ car, serviceTypes, isPro }: EventFormClientProps) {
+export default function EventFormClient({ car, serviceTypes }: EventFormClientProps) {
   const searchParams = useSearchParams()
   const router = useRouter()
   const carId = car.id.toString()

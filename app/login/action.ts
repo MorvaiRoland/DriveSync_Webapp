@@ -3,7 +3,6 @@
 import { headers } from 'next/headers'
 import { createClient } from 'supabase/server' // Make sure this path is correct for your setup
 import { redirect } from 'next/navigation'
-import { getEarlyAccessConfig } from '@/utils/earlyAccessConfig'
 
 // Helper function to cleaner code
 function encodedRedirect(path: string, message: string) {
@@ -46,7 +45,7 @@ export async function signup(formData: FormData) {
     return encodedRedirect('/login?mode=signup', 'A jelszónak legalább 6 karakternek kell lennie.')
   }
 
-  const { data, error } = await supabase.auth.signUp({
+  const { error } = await supabase.auth.signUp({
     email,
     password,
     options: {
@@ -64,18 +63,6 @@ export async function signup(formData: FormData) {
         return encodedRedirect('/login?mode=signup', 'A jelszó túl gyenge. Használj kis- és nagybetűt, számot és szimbólumot.')
     }
     return encodedRedirect('/login?mode=signup', 'Hiba történt a regisztráció során. Próbáld újra.')
-  }
-
-  // Early Access Pro logic (admin configurable)
-  const { early_access_pro } = await getEarlyAccessConfig();
-  const userId = data?.user?.id;
-  if (early_access_pro && userId) {
-    // Insert or upsert into subscriptions table
-    await supabase.from('subscriptions').upsert({
-      user_id: userId,
-      plan_type: 'pro',
-      status: 'active',
-    }, { onConflict: 'user_id' });
   }
 
   return encodedRedirect('/login', 'Sikeres regisztráció! Kérjük, erősítsd meg az email címedet.')

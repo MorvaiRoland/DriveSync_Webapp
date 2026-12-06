@@ -3,7 +3,6 @@ import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import TripPlannerClient from './TripPlannerClient'
 import { ChevronLeft } from 'lucide-react'
-import { getSubscriptionStatus, PLAN_LIMITS } from '@/utils/subscription' // <--- FONTOS IMPORT
 
 export const metadata = {
   title: 'Úttervező | DynamicSense',
@@ -17,16 +16,6 @@ export default async function TripPlannerPage() {
   // 1. Auth ellenőrzés
   if (!user) return redirect('/login')
 
-  // 2. JOGOSULTSÁG ELLENŐRZÉS (SERVER SIDE GATEKEEPING)
-  // Ez védi ki, hogy URL beírással ne lehessen betölteni
-  const { plan } = await getSubscriptionStatus(supabase, user.id)
-  const limits = PLAN_LIMITS[plan]
-
-  if (!limits.tripPlanner) {
-     return redirect('/pricing')
-  }
-
-  // 3. Adatok lekérése (csak ha van joga)
   const { data: cars } = await supabase
     .from('cars')
     .select('id, make, model, plate, fuel_type')
@@ -47,10 +36,6 @@ export default async function TripPlannerPage() {
                <h1 className="text-lg font-black uppercase tracking-tight text-slate-900 dark:text-white">Úttervező</h1>
                <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">Tervezz okosan.</p>
             </div>
-         </div>
-         
-         <div className="hidden rounded-full bg-indigo-50 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-indigo-600 border border-indigo-100 dark:bg-indigo-900/20 dark:text-indigo-400 dark:border-indigo-800 sm:block">
-            Pro Funkció
          </div>
       </nav>
 

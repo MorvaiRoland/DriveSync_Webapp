@@ -5,13 +5,6 @@ import { revalidatePath } from 'next/cache'
 
 export const runtime = 'edge';
 export const preferredRegion = 'lhr1'; // Kényszerítjük a Londoni régiót
-// --- TÍPUSOK ---
-type EarlyAccessConfig = {
-  early_access_pro: boolean;
-  early_access_pro_duration_months: number;
-  early_access_fallback_plan: string;
-};
-
 // --- SUPABASE ADMIN CLIENT ---
 const getAdminClient = () => createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -24,85 +17,11 @@ const getAdminClient = () => createClient(
   }
 )
 
-// --- SEGÉDFÜGGVÉNY: Early Access Config Lekérése ---
-async function getEarlyAccessConfig(): Promise<EarlyAccessConfig> {
-  const supabase = getAdminClient();
-  const { data } = await supabase
-    .from('app_config')
-    .select('value')
-    .eq('key', 'early_access')
-    .single();
-
-  const defaultConfig: EarlyAccessConfig = {
-    early_access_pro: false,
-    early_access_pro_duration_months: 3,
-    early_access_fallback_plan: 'free'
-  };
-
-  if (data?.value) {
-    return {
-      early_access_pro: data.value.enabled ?? false,
-      early_access_pro_duration_months: data.value.duration_months ?? 3,
-      early_access_fallback_plan: data.value.fallback_plan ?? 'free'
-    };
-  }
-  return defaultConfig;
-}
-
 // ==========================================
 // SERVER ACTIONS (Adatbázis műveletek)
 // ==========================================
 
-// 1. Felhasználó Csomag Módosítása
-async function updateSubscriptionPlan(formData: FormData) {
-  'use server'
-  const userId = formData.get('userId') as string
-  const newPlan = formData.get('plan') as string
-  const adminKey = formData.get('adminKey') as string
-
-  if (adminKey !== process.env.ADMIN_ACCESS_KEY) return;
-
-  const supabase = getAdminClient()
-  
-  // Upsert a subscriptions táblába
-  await supabase.from('subscriptions').upsert({ 
-        user_id: userId, 
-        plan_type: newPlan,
-        status: 'active',
-        updated_at: new Date().toISOString()
-    }, { onConflict: 'user_id' })
-
-  revalidatePath(`/admin?key=${adminKey}`) 
-}
-
-// 2. Early Access Config Módosítása
-async function updateEarlyAccessConfig(formData: FormData) {
-    'use server'
-    const adminKey = formData.get('adminKey') as string;
-    if (adminKey !== process.env.ADMIN_ACCESS_KEY) return;
-
-    const enabled = formData.get('early_access_pro') === 'on';
-    const duration = parseInt(formData.get('early_access_pro_duration_months') as string, 10) || 3;
-    const fallback = formData.get('early_access_fallback_plan') as string || 'free';
-
-    const supabase = getAdminClient();
-    
-    // JSONB formátumban mentjük
-    const newValue = {
-        enabled: enabled,
-        duration_months: duration,
-        fallback_plan: fallback
-    };
-
-    await supabase.from('app_config').upsert({
-        key: 'early_access',
-        value: newValue
-    });
-
-    revalidatePath(`/admin?key=${adminKey}`);
-}
-
-// 3. Promóciók
+// Promóciók
 async function createPromotion(formData: FormData) {
     'use server'
     const title = formData.get('title') as string
@@ -145,7 +64,7 @@ async function deletePromotion(formData: FormData) {
     revalidatePath(`/admin?key=${adminKey}`)
 }
 
-// 4. Release Notes
+// Release Notes
 async function createReleaseNote(formData: FormData) {
     'use server'
     const version = formData.get('version') as string
@@ -198,14 +117,10 @@ export default async function AdminDashboard({
 
     const supabaseAdmin = getAdminClient();
 
-    // --- CONFIG LEKÉRÉSE ---
-    const earlyAccessConfig = await getEarlyAccessConfig();
-
     // --- ADATLEKÉRÉS ---
-    const [carsRes, eventsRes, subsRes, usersRes, promosRes, releaseRes] = await Promise.all([
+    const [carsRes, eventsRes, usersRes, promosRes, releaseRes] = await Promise.all([
         supabaseAdmin.from('cars').select('id'),
         supabaseAdmin.from('events').select('id, type, cost, car_id'),
-        supabaseAdmin.from('subscriptions').select('user_id, status, plan_type'),
         supabaseAdmin.auth.admin.listUsers(),
         supabaseAdmin.from('promotions').select('*').order('created_at', { ascending: false }),
         supabaseAdmin.from('release_notes').select('*').order('release_date', { ascending: false })
@@ -213,23 +128,16 @@ export default async function AdminDashboard({
 
     const cars = carsRes.data || [];
     const events = eventsRes.data || [];
-    const subscriptions = subsRes.data || [];
     const allUsers = usersRes.data.users || [];
     const promotions = promosRes.data || [];
     const releaseNotes = releaseRes.data || [];
 
     // --- STATISZTIKÁK SZÁMOLÁSA ---
-    let userList = allUsers.map(u => {
-        const sub = subscriptions.find(s => s.user_id === u.id);
-        return {
-            id: u.id,
-            email: u.email || '',
-            created_at: u.created_at,
-            // Ha nincs sub, de az early access aktív, akkor 'pro (trial)'-nak tekintjük a megjelenítéshez
-            plan: sub?.plan_type || (earlyAccessConfig.early_access_pro ? 'pro (EA)' : 'free'), 
-            status: sub?.status || 'inactive',
-        };
-    }).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    let userList = allUsers.map(u => ({
+        id: u.id,
+        email: u.email || '',
+        created_at: u.created_at,
+    })).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
     const totalRegisteredUsers = userList.length;
 
@@ -239,10 +147,6 @@ export default async function AdminDashboard({
     }
 
     const totalCost = events.reduce((sum, e) => sum + (e.cost || 0), 0);
-    const lifetimeCount = userList.filter(u => u.plan === 'lifetime').length;
-    // A Pro számolásnál figyelembe vesszük az Early Accesst is
-    const proCount = userList.filter(u => u.plan === 'pro' || u.plan === 'pro (EA)').length;
-    const proRate = totalRegisteredUsers > 0 ? Math.round(((lifetimeCount + proCount) / totalRegisteredUsers) * 100) : 0;
 
     return (
     <div className="min-h-screen bg-slate-950 text-slate-200 font-sans p-4 md:p-8">
@@ -261,48 +165,9 @@ export default async function AdminDashboard({
         </Link>
       </div>
 
-            {/* Early Access Pro Config Section */}
-            <div className={`border rounded-2xl p-6 mb-10 max-w-2xl mx-auto transition-colors ${earlyAccessConfig.early_access_pro ? 'bg-indigo-900/20 border-indigo-500/50 shadow-[0_0_30px_rgba(99,102,241,0.1)]' : 'bg-slate-900 border-slate-800'}`}>
-                <h2 className="text-xl font-bold text-white mb-2 flex items-center gap-2">
-                    <span className="bg-amber-500/20 text-amber-400 p-1.5 rounded-lg">⚡</span>
-                    Early Access Pro Beállítások
-                </h2>
-                <p className="text-slate-400 text-xs mb-4">
-                    Ha be van kapcsolva, minden regisztráló automatikusan megkapja a PRO funkciókat anélkül, hogy fizetne. 
-                    Amikor kikapcsolod, az új felhasználók FREE csomagba kerülnek.
-                </p>
-                <form action={updateEarlyAccessConfig} className="flex flex-col gap-4 mt-2">
-                    <input type="hidden" name="adminKey" value={secretKey} />
-                    
-                    <div className="flex items-center gap-3 bg-slate-950 p-3 rounded-xl border border-slate-800">
-                        <input type="checkbox" id="early_access_pro" name="early_access_pro" defaultChecked={earlyAccessConfig.early_access_pro} className="accent-indigo-500 w-5 h-5 cursor-pointer" />
-                        <label htmlFor="early_access_pro" className="text-white font-bold cursor-pointer select-none">
-                            EARLY ACCESS AKTÍV (Mindenki Pro)
-                        </label>
-                    </div>
-
-                    <div className="flex flex-col md:flex-row gap-4">
-                        <div className="flex-1">
-                            <label htmlFor="early_access_pro_duration_months" className="block text-slate-400 text-xs uppercase font-bold mb-1">Időtartam (hónap)</label>
-                            <input type="number" min="1" max="12" name="early_access_pro_duration_months" id="early_access_pro_duration_months" defaultValue={earlyAccessConfig.early_access_pro_duration_months} className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white focus:border-indigo-500 outline-none font-mono" />
-                        </div>
-                        <div className="flex-1">
-                            <label htmlFor="early_access_fallback_plan" className="block text-slate-400 text-xs uppercase font-bold mb-1">Lejárat után</label>
-                            <select name="early_access_fallback_plan" id="early_access_fallback_plan" defaultValue={earlyAccessConfig.early_access_fallback_plan} className="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-white focus:border-indigo-500 outline-none">
-                                <option value="free">Free (Ingyenes)</option>
-                                <option value="pro">Pro (Fizetős)</option>
-                            </select>
-                        </div>
-                    </div>
-                    <button type="submit" className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-xl transition-all mt-2 shadow-lg shadow-indigo-500/20">
-                        Beállítások Mentése
-                    </button>
-                </form>
-            </div>
-
             {/* KPI GRID */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-         <KPICard title="Összes Tag" value={totalRegisteredUsers} subtitle={`${proRate}% Prémium`} color="blue" icon={<span className="text-2xl">👥</span>} />
+         <KPICard title="Összes Tag" value={totalRegisteredUsers} subtitle="Regisztrált felhasználó" color="blue" icon={<span className="text-2xl">👥</span>} />
          <KPICard title="Autók száma" value={cars.length} subtitle="Rögzített jármű" color="amber" icon={<span className="text-2xl">🚗</span>} />
          <KPICard title="Adatok" value={events.length} subtitle="Esemény sor" color="purple" icon={<span className="text-2xl">📊</span>} />
          <KPICard title="Forgalom" value={`${(totalCost / 1000000).toFixed(1)}M`} subtitle="Költség (HUF)" color="emerald" icon={<span className="text-2xl">💰</span>} />
@@ -468,8 +333,7 @@ export default async function AdminDashboard({
                       <tr>
                           <th className="px-6 py-4 w-12 text-center">#</th>
                           <th className="px-6 py-4">User</th>
-                          <th className="px-6 py-4 text-center">Jelenlegi Csomag</th>
-                          <th className="px-6 py-4 text-right">Módosítás</th>
+                          <th className="px-6 py-4 text-right">Regisztráció</th>
                       </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800">
@@ -482,32 +346,13 @@ export default async function AdminDashboard({
                                   <div className="font-bold text-white">{u.email}</div>
                                   <div className="text-[10px] font-mono text-slate-600">{u.id}</div>
                               </td>
-                              <td className="px-6 py-4 text-center">
-                                  <span className={`inline-flex items-center px-2 py-1 rounded-lg text-xs font-bold border ${
-                                      u.plan === 'lifetime' ? 'bg-amber-500/10 border-amber-500/50 text-amber-500' :
-                                      (u.plan === 'pro' || u.plan === 'pro (EA)') ? 'bg-blue-500/10 border-blue-500/50 text-blue-400' :
-                                      'bg-slate-800 border-slate-700 text-slate-400'
-                                  }`}>
-                                      {u.plan === 'lifetime' && '🚀 '}
-                                      {u.plan.toUpperCase()}
-                                  </span>
-                              </td>
-                              <td className="px-6 py-4 text-right">
-                                  <form action={updateSubscriptionPlan} className="flex items-center justify-end gap-2">
-                                      <input type="hidden" name="userId" value={u.id} />
-                                      <input type="hidden" name="adminKey" value={secretKey} />
-                                      <select name="plan" className="bg-slate-950 border border-slate-700 text-white text-xs rounded-lg focus:ring-amber-500 focus:border-amber-500 p-1.5" defaultValue={u.plan.startsWith('pro') ? 'pro' : u.plan}>
-                                          <option value="free">Free</option>
-                                          <option value="pro">Pro</option>
-                                          <option value="lifetime">Lifetime</option>
-                                      </select>
-                                      <button type="submit" className="bg-white text-slate-900 hover:bg-amber-400 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors">Mentés</button>
-                                  </form>
+                              <td className="px-6 py-4 text-right text-xs">
+                                  {new Date(u.created_at).toLocaleDateString('hu-HU')}
                               </td>
                           </tr>
                       )) : (
                         <tr>
-                            <td colSpan={4} className="px-6 py-8 text-center text-slate-500 italic">
+                            <td colSpan={3} className="px-6 py-8 text-center text-slate-500 italic">
                                 Nincs találat erre a keresésre: "{searchQuery}"
                             </td>
                         </tr>

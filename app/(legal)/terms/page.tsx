@@ -54,7 +54,7 @@ export default function TermsPage() {
       <ul>
         <li><strong>Járműnyilvántartás:</strong> Személygépjárművek digitális szervizkönyvének vezetése, szerviztörténet rögzítése és kezelése.</li>
         <li><strong>Költségkövetés és elemzés:</strong> Üzemanyag- és karbantartási kiadások nyomon követése, vizuális statisztikák és előrejelzések.</li>
-        <li><strong>AI Szerelő asszisztens:</strong> Mesterséges intelligencia alapú járműdiagnosztikai tanácsadás (Pro előfizetők számára).</li>
+        <li><strong>AI Szerelő asszisztens:</strong> Mesterséges intelligencia alapú járműdiagnosztikai tanácsadás.</li>
         <li><strong>Kereskedői funkciók:</strong> Kereskedői adatlapok generálása.</li>
         <li><strong>PDF riport generálás:</strong> Professzionális járműriportok exportálása PDF formátumban.</li>
         <li><strong>Emlékeztető rendszer:</strong> Szerviz- és kötelező biztosítási emlékeztetők automatikus e-mail értesítéssel.</li>
@@ -72,21 +72,9 @@ export default function TermsPage() {
       </p>
 
       {/* 5 */}
-      <h2>5. Előfizetési csomagok és díjazás</h2>
-      <h3>5.1 Elérhető csomagok</h3>
-      <p>A Platform az alábbi előfizetési konstrukciókat kínálja:</p>
-      <ul>
-        <li><strong>Starter (Ingyenes):</strong> Korlátozott funkcionalitás, 1 jármű, alapvető nyilvántartás.</li>
-        <li><strong>Pro (Havidíjas):</strong> Korlátlan járműnyilvántartás, AI Szerelő, fejlett statisztikák.</li>
-        <li><strong>Founder Edition (Örökös):</strong> Minden Pro funkció, egyszeri vásárlással, korlátlan hozzáférés.</li>
-      </ul>
-      <h3>5.2 Fizetési feltételek</h3>
+      <h2>5. Díjmentes használat</h2>
       <p>
-        A díjköteles csomagok előfizetési díja a Stripe biztonságos fizetési platformon keresztül kerül kiegyenlítésre. A Felhasználó a fizetési adatait közvetlenül a Stripe-nak adja meg; a Szolgáltató bankkártya-adatokat nem tárol. Az előfizetés az időszak végén automatikusan megújul, kivéve, ha a Felhasználó azt a megújulás előtt lemondja.
-      </p>
-      <h3>5.3 Lemondás és visszatérítés</h3>
-      <p>
-        A havidíjas előfizetés a számlázási felületen bármikor lemondható. Lemondás esetén az előfizetés a már kifizetett időszak végéig aktív marad. Az Örökös (Founder Edition) csomagra visszatérítés nem igényelhető a vásárlástól számított 14 napon túl, kivéve, ha jogszabály ettől eltérően rendelkezik.
+        A Platform jelenlegi funkciói előfizetési csomag és alkalmazáson belüli fizetés nélkül használhatók. A jelen változtatás a korábban létrejött, esetlegesen még aktív külső előfizetéseket nem módosítja.
       </p>
 
       {/* 6 */}

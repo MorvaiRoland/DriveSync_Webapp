@@ -1,6 +1,5 @@
 import { createClient } from '@/supabase/server'
 import { notFound, redirect } from 'next/navigation'
-import { getSubscriptionStatus, PLAN_LIMITS } from '@/utils/subscription'
 import { AuroraBackground, DashboardNav, BottomNav } from '@/components/SharedNavigation'
 import { signOut } from '@/app/login/action'
 import EventFormClient from './EventFormClient'
@@ -45,12 +44,6 @@ export default async function NewEventPage(props: Props) {
     .select('*')
     .order('name')
 
-  // Fetch subscription details for navbar
-  const subscriptionResult = await getSubscriptionStatus(supabase, user.id)
-  const { plan, isTrial } = subscriptionResult
-  const limits = PLAN_LIMITS[plan]
-  const isPro = limits.aiMechanic
-
   const displayName = user.user_metadata?.full_name || user.user_metadata?.display_name || user.email?.split('@')[0]
 
   return (
@@ -58,7 +51,7 @@ export default async function NewEventPage(props: Props) {
       <AuroraBackground />
 
       {/* Navigation Pill */}
-      <DashboardNav userName={displayName} plan={plan} isTrial={isTrial} signOutAction={signOut} />
+      <DashboardNav signOutAction={signOut} />
       <BottomNav />
 
       {/* Main Page Area */}
@@ -66,7 +59,7 @@ export default async function NewEventPage(props: Props) {
         className="relative z-10 max-w-5xl mx-auto px-3 sm:px-4 pb-28 md:pb-10"
         style={{ paddingTop: 'calc(max(0.75rem, env(safe-area-inset-top)) + 5rem)' }}
       >
-        <EventFormClient car={car} serviceTypes={serviceTypes || []} isPro={isPro} />
+        <EventFormClient car={car} serviceTypes={serviceTypes || []} />
       </main>
     </div>
   )

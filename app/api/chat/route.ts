@@ -1,7 +1,6 @@
 import { google } from '@ai-sdk/google';
 import { streamText } from 'ai';
-import { createClient } from '@/supabase/server'; // Standard kliens (User adatokhoz)
-import { createClient as createAdminClient } from '@supabase/supabase-js'; // Admin kliens (Számlálóhoz)
+import { createClient } from '@/supabase/server';
 
 export const maxDuration = 30;
 
@@ -20,77 +19,7 @@ export async function POST(req: Request) {
 
   if (!user) return new Response('Unauthorized', { status: 401 });
 
-  // 2. Admin kliens létrehozása a limit kezeléséhez (RLS megkerülése)
-  // Fontos: A SUPABASE_SERVICE_ROLE_KEY-nek benne kell lennie az .env fájlban!
-  const supabaseAdmin = createAdminClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!, 
-    {
-      auth: {
-        autoRefreshToken: false,
-        persistSession: false
-      }
-    }
-  );
-
-  // --- 3. RATE LIMIT & ELŐFIZETÉS ELLENŐRZÉS ---
-  
-  // A. Pro státusz lekérése (Ez mehet a sima klienssel)
-  const { data: subscription } = await supabase
-    .from('subscriptions')
-    .select('status')
-    .eq('user_id', user.id)
-    .eq('status', 'active') 
-    .single();
-
-  const isPro = !!subscription;
-
-  // B. Napi limit ellenőrzés és írás (ADMIN KLIENSSEL)
-  if (!isPro) {
-    const today = new Date().toISOString().split('T')[0];
-    const LIMIT = 5;
-
-    // Használat lekérése ADMIN klienssel
-    const { data: usage } = await supabaseAdmin
-      .from('user_daily_usage')
-      .select('user_id, message_count, last_reset_date')
-      .eq('user_id', user.id)
-      .single();
-
-    let currentCount = 0;
-
-    if (usage) {
-      if (usage.last_reset_date !== today) {
-        currentCount = 0; // Új nap, nullázunk
-      } else {
-        currentCount = usage.message_count;
-      }
-    }
-
-    // Ha elérte a limitet, ERROR-t küldünk vissza
-    if (currentCount >= LIMIT) {
-      return new Response(JSON.stringify({ 
-        error: 'LIMIT_REACHED', 
-        message: 'Elérted a napi limitet (5 üzenet).' 
-      }), { 
-        status: 429,
-        headers: { 'Content-Type': 'application/json' }
-      });
-    }
-
-    // Használat növelése ADMIN klienssel (Így biztosan beírja, RLS-től függetlenül)
-    const { error: upsertError } = await supabaseAdmin.from('user_daily_usage').upsert({
-      user_id: user.id,
-      message_count: currentCount + 1,
-      last_reset_date: today
-    });
-
-    if (upsertError) {
-        console.error("Hiba a napi limit mentésekor:", upsertError);
-    }
-  }
-
-  // --- 4. ADATGYŰJTÉS KONTEXTUSHOZ (Standard klienssel, hogy csak a sajátját lássa) ---
+  // --- 3. ADATGYŰJTÉS KONTEXTUSHOZ ---
   const [carsRes, eventsRes] = await Promise.all([
     supabase.from('cars').select('id, make, model, year, plate, mileage, fuel_type, vin, engine_size, power_hp').eq('user_id', user.id),
     supabase
@@ -104,7 +33,7 @@ export async function POST(req: Request) {
   const cars = carsRes.data || [];
   const events = eventsRes.data || [];
 
-  // --- 5. SYSTEM PROMPT ---
+  // --- 4. SYSTEM PROMPT ---
   const contextText = `
     TE VAGY A DRIVESYNC AI SZERELŐ.
     

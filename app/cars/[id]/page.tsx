@@ -1,6 +1,5 @@
 import { createClient } from '@/supabase/server'
 import { notFound, redirect } from 'next/navigation'
-import { getSubscriptionStatus, PLAN_LIMITS } from '@/utils/subscription'
 import { AuroraBackground, DashboardNav, BottomNav } from '@/components/SharedNavigation'
 import { signOut } from '@/app/login/action'
 import CarDetailsClient from './CarDetailsClient'
@@ -57,14 +56,13 @@ export default async function CarDetailsPage(props: Props) {
   }
 
   // DATA FETCHING
-  const [eventsRes, remindersRes, tiresRes, docsRes, vignettesRes, parkingRes, subscriptionResult] = await Promise.all([
+  const [eventsRes, remindersRes, tiresRes, docsRes, vignettesRes, parkingRes] = await Promise.all([
     supabase.from('events').select('id, type, title, description, event_date, mileage, cost, car_id, liters').eq('car_id', params.id).order('event_date', { ascending: false }),
     supabase.from('service_reminders').select('id, service_type, due_date, due_mileage, notify_email, notification_sent, note').eq('car_id', params.id).order('due_date', { ascending: true }),
     supabase.from('tires').select('id, brand, size, type, is_mounted, season, tread_depth, purchase_date').eq('car_id', params.id).order('is_mounted', { ascending: false }),
     supabase.from('car_documents').select('id, name, file_url, file_type, created_at, car_id').eq('car_id', params.id).order('created_at', { ascending: false }),
     supabase.from('vignettes').select('id, country, expiry_date, sticker_number').eq('car_id', params.id),
-    supabase.from('parking_sessions').select('id, started_at, location, fee_paid').eq('car_id', params.id).maybeSingle(),
-    getSubscriptionStatus(supabase, user.id)
+    supabase.from('parking_sessions').select('id, started_at, location, fee_paid').eq('car_id', params.id).maybeSingle()
   ])
 
   const safeEvents = eventsRes.data || []
@@ -74,10 +72,6 @@ export default async function CarDetailsPage(props: Props) {
   const safeVignettes = vignettesRes.data || []
   const activeParking = parkingRes.data || null
 
-  const { plan, isTrial } = subscriptionResult
-  const limits = PLAN_LIMITS[plan]
-  const isPro = limits.aiMechanic
-
   const displayName = user.user_metadata?.full_name || user.user_metadata?.display_name || user.email?.split('@')[0]
 
   return (
@@ -85,7 +79,7 @@ export default async function CarDetailsPage(props: Props) {
       <AuroraBackground />
 
       {/* Navigation Pill */}
-      <DashboardNav userName={displayName} plan={plan} isTrial={isTrial} signOutAction={signOut} />
+      <DashboardNav signOutAction={signOut} />
       <BottomNav />
 
       {/* Main Page Area */}
@@ -113,9 +107,6 @@ export default async function CarDetailsPage(props: Props) {
           docs={safeDocs}
           vignettes={safeVignettes}
           activeParking={activeParking}
-          limits={limits}
-          plan={plan}
-          isPro={isPro}
           hasEditAccess={hasEditAccess}
           signOutAction={signOut}
         />

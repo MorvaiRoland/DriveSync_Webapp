@@ -16,7 +16,7 @@ const COLORS = {
   grid: '#334155'     // Slate-700
 }
 
-export default function AnalyticsCharts({ events }: { events: any[];isPro?: boolean; }) {
+export default function AnalyticsCharts({ events }: { events: any[] }) {
   const [activeTab, setActiveTab] = useState<'trend' | 'distribution'>('trend')
 
   // --- ADATFELDOLGOZÁS ---

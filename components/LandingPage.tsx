@@ -15,7 +15,7 @@ import {
 // ==========================================
 const translations = {
   hu: {
-    nav: { features: "Funkciók", testimonials: "Vélemények", pricing: "Árazás", login: "Bejelentkezés", startFree: "Kezdés ingyen" },
+    nav: { features: "Funkciók", testimonials: "Vélemények", login: "Bejelentkezés", startFree: "Kezdés" },
     hero: { badge: "INTELLIGENS DIGITÁLIS GARÁZS", title1: "A jövő garázsa", title2: "a te kezedben", desc: "Minden adat, szervizmúlt és AI szerelő asszisztens egyetlen lélegzetelállító platformon. Kereskedőknek és magánszemélyeknek.", ctaPrimary: "Kezdj el most ingyen", users: "Boldog felhasználó csatlakozott" },
     features: { title: "Minden, amire az autódnak szüksége van.", f1_title: "AI Szerelő Asszisztens", f1_desc: "Készíts egy fotót a műszerfal hibakódjáról, és a mesterséges intelligencia azonnal elemzi a problémát, valamint megoldási javaslatokat ad valós időben.", f2_title: "Hiteles Szervizkönyv", f2_desc: "Rögzíts minden beavatkozást, csatolj számlákat és fotókat. Egy megbízható, felhő alapú digitális szervizkönyv, ami növeli az autód értékét eladáskor.", f3_title: "Precíziós Költségkövetés", f3_desc: "Tankolások, biztosítások, súlyadók egy helyen. Lásd másodpercre pontosan, mennyibe kerül a flottád vagy autód fenntartása havonta, vizuális grafikonokkal." },
     testimonials: { title: "Mit mondanak a felhasználóink?" },
@@ -32,7 +32,7 @@ const translations = {
     ]
   },
   en: {
-    nav: { features: "Features", testimonials: "Reviews", pricing: "Pricing", login: "Log in", startFree: "Start for free" },
+    nav: { features: "Features", testimonials: "Reviews", login: "Log in", startFree: "Get started" },
     hero: { badge: "INTELLIGENT DIGITAL GARAGE", title1: "The future garage", title2: "in your hands", desc: "All data, service history, and an AI mechanic assistant on a single breathtaking platform. For dealers and individuals.", ctaPrimary: "Start for free now", users: "Happy users joined" },
     features: { title: "Everything your car needs.", f1_title: "AI Mechanic Assistant", f1_desc: "Take a photo of the dashboard error code, and our AI instantly analyzes the problem and provides real-time solution suggestions.", f2_title: "Verified Service History", f2_desc: "Log every maintenance, attach invoices and photos. A reliable cloud-based digital service book that increases your car's resale value.", f3_title: "Precision Cost Tracking", f3_desc: "Refueling, insurance, taxes in one place. See exactly how much it costs to maintain your fleet or car monthly with visual charts." },
     testimonials: { title: "What our users say." },
@@ -637,7 +637,6 @@ export default function LandingPage({ promo, updates }: { promo?: any, updates: 
               <ul className="space-y-3 text-sm font-medium text-slate-500 dark:text-slate-400">
                 <li><a href="#features" className="hover:text-black dark:hover:text-white transition-colors">{t.nav.features}</a></li>
                 <li><a href="#testimonials" className="hover:text-black dark:hover:text-white transition-colors">{t.nav.testimonials}</a></li>
-                <li><a href="#pricing" className="hover:text-black dark:hover:text-white transition-colors">{t.nav.pricing}</a></li>
               </ul>
             </div>
 

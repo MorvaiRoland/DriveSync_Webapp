@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, useMotionValue, useTransform } from 'framer-motion';
 import { 
-  Bug, Lightbulb, CreditCard, HelpCircle, 
+  Bug, Lightbulb, HelpCircle,
   UploadCloud, Send, CheckCircle2, 
   Monitor, Loader2, Sparkles, Image as ImageIcon, X,
   ArrowLeft 
@@ -38,7 +38,6 @@ const TiltCard = ({ children, isSelected, onClick, className }: any) => {
 const categories = [
   { id: 'bug', label: 'Hiba', desc: 'Valami elromlott', icon: Bug, color: 'text-red-500', activeBg: 'bg-red-500/10 dark:bg-red-500/20', activeBorder: 'border-red-500/50' },
   { id: 'feature', label: 'Ötlet', desc: 'Új funkció kérése', icon: Lightbulb, color: 'text-amber-500', activeBg: 'bg-amber-500/10 dark:bg-amber-500/20', activeBorder: 'border-amber-500/50' },
-  { id: 'billing', label: 'Számla', desc: 'Előfizetési gond', icon: CreditCard, color: 'text-blue-500', activeBg: 'bg-blue-500/10 dark:bg-blue-500/20', activeBorder: 'border-blue-500/50' },
   { id: 'other', label: 'Egyéb', desc: 'Általános kérdés', icon: HelpCircle, color: 'text-slate-500 dark:text-slate-400', activeBg: 'bg-slate-200 dark:bg-slate-800', activeBorder: 'border-slate-300 dark:border-slate-600' },
 ];
 

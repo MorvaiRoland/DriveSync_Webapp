@@ -4,9 +4,9 @@ import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import {
-  Fuel, Wrench, Bell, Map, Package, Lock,
+  Fuel, Wrench, Bell, Map, Package,
   Disc, Snowflake, Sun, Wallet, Banknote,
-  Sparkles, Lightbulb, Plus, Trash2, Gauge, History,
+  Lightbulb, Plus, Trash2, Gauge, History,
   CarFront, Zap, TrendingUp, TrendingDown,
   Droplet, Eye, ChevronRight, FileText, Calendar,
   Activity, Info, Warehouse, Pencil, AlertCircle
@@ -83,9 +83,6 @@ export default function CarDetailsClient({
   docs,
   vignettes,
   activeParking,
-  limits,
-  plan,
-  isPro,
   hasEditAccess,
   signOutAction
 }: any) {
@@ -229,13 +226,7 @@ export default function CarDetailsClient({
             <span>Garázs</span>
           </Link>
           <div className="flex items-center gap-2">
-            {hasEditAccess && limits.export ? (
-              <div className="shadow-lg"><ExportMenu car={car} events={events} /></div>
-            ) : hasEditAccess ? (
-              <Link href="/pricing" className="bg-black/40 hover:bg-black/50 text-white/70 px-3 py-1.5 rounded-xl backdrop-blur-md border border-white/10 flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-widest shadow-lg">
-                <Lock className="w-3 h-3" /> Export
-              </Link>
-            ) : null}
+            {hasEditAccess && <div className="shadow-lg"><ExportMenu car={car} events={events} /></div>}
 
             {hasEditAccess && (
               <Link href={`/cars/${car.id}/edit`} className="bg-black/40 hover:bg-black/50 text-white p-2.5 rounded-xl backdrop-blur-md transition-colors border border-white/10 shadow-lg">
@@ -289,14 +280,9 @@ export default function CarDetailsClient({
             <Bell className="w-4 h-4" />
             <span>Teendő</span>
           </Link>
-          {limits.mileageLog ? (
+          {hasEditAccess && (
             <Link href={`/cars/${carIdString}/trips`} className="flex items-center justify-center gap-2 h-11 text-xs font-bold uppercase tracking-widest rounded-xl transition-all border bg-white dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:text-orange-500 dark:hover:text-orange-400 hover:scale-105 active:scale-95">
               <Map className="w-4 h-4" />
-              <span>Utak</span>
-            </Link>
-          ) : (
-            <Link href="/pricing" className="flex items-center justify-center gap-2 h-11 text-xs font-bold uppercase tracking-widest rounded-xl transition-all border bg-slate-100/50 dark:bg-white/[0.01] border-slate-200/50 dark:border-white/5 text-slate-400 cursor-not-allowed">
-              <Lock className="w-3.5 h-3.5" />
               <span>Utak</span>
             </Link>
           )}
@@ -356,10 +342,8 @@ export default function CarDetailsClient({
                   )}
 
                   {/* Predictive maint */}
-                  {isPro && hasEditAccess ? (
+                  {hasEditAccess ? (
                     <PredictiveMaintenance carId={car.id} carName={`${car.make} ${car.model}`} />
-                  ) : hasEditAccess ? (
-                    <PremiumLockWidget title="Prediktív Karbantartás" icon={<Sparkles className="w-5 h-5 text-amber-500" />} />
                   ) : null}
                 </motion.div>
               )}
@@ -367,7 +351,7 @@ export default function CarDetailsClient({
               {leftTab === 'finance' && (
                 <motion.div key="finance" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }} className="space-y-6">
                   <CostCard {...costProps} />
-                  <AnalyticsCharts events={events} isPro={isPro} />
+                  <AnalyticsCharts events={events} />
                 </motion.div>
               )}
 
@@ -412,10 +396,8 @@ export default function CarDetailsClient({
             <AnimatePresence mode="wait">
               {rightTab === 'todos' && (
                 <motion.div key="todos" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }} className="space-y-6">
-                  {isPro && hasEditAccess ? (
+                  {hasEditAccess ? (
                     <SmartTipsCard tips={smartTips} />
-                  ) : hasEditAccess ? (
-                    <PremiumLockWidget title="AI Szerelő Tippek" icon={<Lightbulb className="w-5 h-5 text-yellow-400" />} />
                   ) : null}
 
                   {hasEditAccess && (
@@ -557,29 +539,6 @@ export default function CarDetailsClient({
 // ──────────────────────────────────────────
 // SUB-COMPONENTS
 // ──────────────────────────────────────────
-
-function PremiumLockWidget({ title, icon }: { title: string; icon: React.ReactNode }) {
-  return (
-    <Glass className="rounded-2xl p-6 relative overflow-hidden group">
-      <div className="flex items-center gap-2 mb-4">
-        {icon}
-        <h3 className="font-bold text-slate-400 dark:text-slate-500">{title}</h3>
-      </div>
-      <div className="absolute inset-0 bg-white/60 dark:bg-black/60 backdrop-blur-sm z-10 flex flex-col items-center justify-center text-center p-4">
-        <Lock className="w-6 h-6 text-amber-500 mb-2" />
-        <p className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">Premium funkció</p>
-        <Link href="/pricing" className="mt-3 text-[10px] font-bold uppercase tracking-widest text-white bg-amber-500 px-4 py-2 rounded-xl hover:bg-amber-600 transition-colors shadow-sm">
-          Feloldás
-        </Link>
-      </div>
-      <div className="space-y-3 opacity-30 blur-sm pointer-events-none">
-        <div className="h-4 bg-slate-200 dark:bg-white/5 rounded w-3/4" />
-        <div className="h-4 bg-slate-200 dark:bg-white/5 rounded w-1/2" />
-        <div className="h-4 bg-slate-200 dark:bg-white/5 rounded w-full" />
-      </div>
-    </Glass>
-  )
-}
 
 function CostCard({ total, fuel, service, isElectric }: any) {
   return (

@@ -6,7 +6,7 @@ import { MapPin, Droplets, Wind } from 'lucide-react'
 // =============================================
 // WEATHER WIDGET – Glass, light/dark ready
 // =============================================
-export function WeatherWidget() {
+export function WeatherWidget({ compact = false }: { compact?: boolean }) {
   const [weather, setWeather] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -95,75 +95,97 @@ export function WeatherWidget() {
     return { emoji: '🌤️', desc: 'Változékony' }
   }
 
-  // BG gradient based on weather & time
-  const getBg = (isDay: number, code: number) => {
-    if (!isDay) return 'from-slate-800 to-slate-900'
-    if (code === 0) return 'from-sky-400 to-blue-500'
-    if ([1, 2, 3].includes(code)) return 'from-slate-400 to-slate-500'
-    if ([61, 63, 65, 80, 81, 82].includes(code)) return 'from-slate-600 to-slate-700'
-    return 'from-sky-500 to-blue-600'
-  }
-
   if (loading) {
+    if (compact) {
+      return (
+        <span aria-label="Időjárás betöltése" className="inline-flex h-9 min-w-[4.5rem] items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3">
+          <span className="h-4 w-4 animate-pulse rounded-full bg-amber-300/20" />
+          <span className="text-xs font-semibold text-white/40">--°</span>
+        </span>
+      )
+    }
+
     return (
-      <div className="rounded-3xl overflow-hidden bg-gradient-to-br from-sky-400 to-blue-500 p-6 animate-pulse">
-        <div className="h-4 w-24 bg-white/30 rounded mb-3" />
-        <div className="h-12 w-20 bg-white/30 rounded mb-2" />
-        <div className="h-3 w-16 bg-white/20 rounded" />
+      <div className="min-h-[15rem] animate-pulse rounded-[1.75rem] border border-white/10 bg-[#151515]/80 p-6 shadow-[0_14px_44px_rgba(0,0,0,0.42)] backdrop-blur-2xl">
+        <div className="mb-4 h-4 w-24 rounded-full bg-amber-300/10" />
+        <div className="mb-3 h-12 w-20 rounded-2xl bg-white/[0.06]" />
+        <div className="h-3 w-28 rounded-full bg-white/[0.06]" />
       </div>
     )
   }
 
   if (error || !weather) {
+    if (compact) {
+      return (
+        <span role="img" aria-label="Időjárás nem elérhető" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 text-xs font-semibold text-white/40">
+          <span aria-hidden="true">☁️</span> --°
+        </span>
+      )
+    }
+
     return (
-      <div className="rounded-3xl bg-gradient-to-br from-slate-500 to-slate-600 p-6 text-white/70 text-sm text-center">
+      <div className="flex min-h-[15rem] items-center justify-center rounded-[1.75rem] border border-white/10 bg-[#151515]/80 p-6 text-center text-sm text-white/45 shadow-[0_14px_44px_rgba(0,0,0,0.42)] backdrop-blur-2xl">
         Időjárás nem elérhető
       </div>
     )
   }
 
   const { emoji, desc } = getWeatherInfo(weather.weather_code, weather.is_day)
-  const bg = getBg(weather.is_day, weather.weather_code)
+
+  if (compact) {
+    return (
+      <span
+        role="img"
+        aria-label={`${city}, ${Math.round(weather.temperature_2m)}°, ${desc}`}
+        title={`${city} · ${desc}`}
+        className="inline-flex h-9 items-center gap-1.5 rounded-full border border-amber-300/15 bg-amber-300/[0.05] px-2.5 text-xs font-semibold text-amber-100"
+      >
+        <span aria-hidden="true" className="text-sm">{emoji}</span>
+        <span>{Math.round(weather.temperature_2m)}°</span>
+        <span className="hidden max-w-24 truncate text-[10px] font-medium text-white/40 lg:inline">{city}</span>
+      </span>
+    )
+  }
 
   return (
-    <div className={`rounded-3xl bg-gradient-to-br ${bg} p-6 text-white relative overflow-hidden shadow-lg`}>
-      {/* Decorative circle */}
-      <div className="absolute -top-8 -right-8 w-32 h-32 bg-white/10 rounded-full" />
-      <div className="absolute -bottom-4 -left-4 w-20 h-20 bg-white/5 rounded-full" />
+    <div className="relative h-full min-h-[15rem] overflow-hidden rounded-[1.75rem] border border-white/10 bg-gradient-to-br from-[#191919] via-[#111111] to-[#1d170a] p-6 shadow-[0_14px_44px_rgba(0,0,0,0.42)] backdrop-blur-2xl">
+      <div aria-hidden="true" className="absolute -right-8 -top-10 h-40 w-40 rounded-full bg-gradient-to-br from-amber-300/15 to-yellow-500/[0.06] blur-2xl" />
+      <div aria-hidden="true" className="absolute -bottom-10 -left-8 h-32 w-32 rounded-full bg-amber-200/[0.05] blur-2xl" />
 
-      <div className="relative z-10">
-        {/* City */}
-        <div className="flex items-center gap-1.5 text-white/70 text-xs font-semibold mb-3 uppercase tracking-widest">
-          <MapPin className="w-3.5 h-3.5" />
+      <div className="relative z-10 flex h-full flex-col justify-between">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-white/50">
+            <MapPin className="h-3.5 w-3.5 text-amber-300" />
           {city}
+          </div>
+          <span className="rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wider text-white/45">
+            {weather.is_day ? 'Nappal' : 'Éjszaka'}
+          </span>
         </div>
 
-        {/* Main temp */}
-        <div className="flex items-end gap-4 mb-4">
-          <span className="text-6xl font-thin tracking-tighter leading-none">
+        <div className="flex items-end gap-4">
+          <span className="text-6xl font-light leading-none tracking-tighter text-amber-100">
             {Math.round(weather.temperature_2m)}°
           </span>
           <div className="pb-1">
-            <div className="text-4xl mb-1">{emoji}</div>
-            <div className="text-white/80 text-sm font-medium">{desc}</div>
+            <div className="mb-1 text-3xl">{emoji}</div>
+            <div className="text-sm font-semibold text-white/70">{desc}</div>
           </div>
         </div>
 
-        {/* Details row */}
-        <div className="flex gap-4 text-white/60 text-xs font-medium">
+        <div className="mt-5 flex gap-4 border-t border-white/[0.08] pt-3.5 text-xs font-medium text-white/45">
           {weather.relative_humidity_2m !== undefined && (
             <span className="flex items-center gap-1">
-              <Droplets className="w-3.5 h-3.5" />
+              <Droplets className="h-3.5 w-3.5 text-amber-300" />
               {weather.relative_humidity_2m}%
             </span>
           )}
           {weather.wind_speed_10m !== undefined && (
             <span className="flex items-center gap-1">
-              <Wind className="w-3.5 h-3.5" />
+              <Wind className="h-3.5 w-3.5 text-amber-100/70" />
               {Math.round(weather.wind_speed_10m)} km/h
             </span>
           )}
-          <span className="ml-auto">{weather.is_day ? 'Nappal' : 'Éjszaka'}</span>
         </div>
       </div>
     </div>
@@ -228,45 +250,42 @@ export function FuelWidget() {
 
 
   const fuels = [
-    { key: '95', label: 'Benzin 95', price: prices.petrol95, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-50 dark:bg-emerald-500/20 border-emerald-200 dark:border-emerald-500/30' },
-    { key: 'D', label: 'Gázolaj', price: prices.diesel, color: 'text-slate-600 dark:text-slate-300', bg: 'bg-slate-100 dark:bg-white/10 border-slate-200 dark:border-white/10' },
-    { key: '100', label: 'Prémium', price: prices.petrol100, color: 'text-blue-600 dark:text-blue-400', bg: 'bg-blue-50 dark:bg-blue-500/20 border-blue-200 dark:border-blue-500/30' },
+    { key: '95', label: 'Benzin 95', price: prices.petrol95, color: 'text-amber-300', bg: 'bg-amber-300/10 border-amber-300/20' },
+    { key: 'D', label: 'Gázolaj', price: prices.diesel, color: 'text-white/65', bg: 'bg-white/[0.05] border-white/10' },
+    { key: '100', label: 'Prémium', price: prices.petrol100, color: 'text-yellow-200', bg: 'bg-yellow-300/[0.08] border-yellow-300/15' },
   ]
 
   return (
-    <div className="rounded-2xl overflow-hidden
-      bg-white/60 dark:bg-white/5
-      border border-white/60 dark:border-white/10
-      backdrop-blur-xl shadow-sm">
-      <div className="px-5 py-4 border-b border-slate-100/60 dark:border-white/10 flex justify-between items-center">
+    <div className="h-full overflow-hidden rounded-[1.75rem] border border-white/10 bg-[#151515]/80 shadow-[0_14px_44px_rgba(0,0,0,0.42)] backdrop-blur-2xl">
+      <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4">
         <div className="flex items-center gap-2">
-          <span className="text-lg">⛽</span>
-          <h3 className="font-bold text-slate-900 dark:text-white text-sm">Üzemanyagárak</h3>
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-300/10 text-amber-200">⛽</span>
+          <h3 className="text-sm font-semibold text-white">Üzemanyagárak</h3>
         </div>
-        <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest bg-slate-100 dark:bg-white/5 px-2 py-1 rounded-full">Ma</span>
+        <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wider text-white/45">Ma</span>
       </div>
-      <div className="p-4 space-y-2">
+      <div className="space-y-2 p-4">
         {fuels.map((f) => (
-          <div key={f.key} className="flex items-center justify-between">
+          <div key={f.key} className="flex items-center justify-between rounded-xl px-1 py-1">
             <div className="flex items-center gap-3">
-              <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-black text-xs border ${f.bg} ${f.color}`}>
+              <div className={`flex h-9 w-9 items-center justify-center rounded-xl border text-xs font-bold ${f.bg} ${f.color}`}>
                 {f.key}
               </div>
-              <span className="text-sm font-medium text-slate-600 dark:text-slate-300">{f.label}</span>
+              <span className="text-sm font-medium text-white/65">{f.label}</span>
             </div>
             {loading ? (
-              <div className="h-4 w-14 bg-slate-200 dark:bg-white/10 rounded animate-pulse" />
+              <div className="h-4 w-14 animate-pulse rounded-full bg-white/10" />
             ) : (
-              <span className={`font-bold font-mono text-sm ${f.color}`}>
-                {f.price?.toFixed(0)} <span className="text-[10px] text-slate-400 dark:text-slate-500 font-sans">Ft</span>
+              <span className={`font-mono text-sm font-semibold ${f.color}`}>
+                {f.price?.toFixed(0)} <span className="text-[10px] font-sans text-white/35">Ft</span>
               </span>
             )}
           </div>
         ))}
       </div>
-      <div className="px-5 py-2 border-t border-slate-100/60 dark:border-white/10">
+      <div className="border-t border-white/[0.08] px-5 py-2.5">
         <a href="https://holtankoljak.hu" target="_blank" rel="noopener noreferrer"
-          className="text-[10px] text-slate-400 dark:text-slate-500 hover:text-amber-500 transition-colors">
+          className="text-[10px] text-white/35 transition-colors hover:text-amber-200">
           Forrás: holtankoljak.hu
         </a>
       </div>
